@@ -289,71 +289,49 @@ void*类型指针可用于传递地址值（函数参数，函数返回值，被
 
 * 顶层const(top-level const)和 底层const(low-level const)
 
-const int x = 100;
+> A top level const qualifier affects the object itself. Others are only relevant with pointers and references. They do not make the object const, and only prevent modification through a path using the pointer or reference. Thus:
 
-int *const px = &y;
+> `char x;  
+   char const* p = &x;`
 
- 
+> This is not a top level const, and none of the objects are immutable. The expression \*p cannot be used to modify x, but other expressions can be; x is not const. For that matter \*const_cast<char\*>( p ) =
+'x' is legal and well defined.
+But
 
-底层const（low-level const）则与指针和引用等复合类型的基本类型部分有关
+> `char const x = 'x';  
+   char const* p = &x;`
 
-const int *x;
+> This time, there is a top level const on x, so x is immutable. No expression is allowed to change it (even if const_cast is used). The compiler may put x in read only memory, and it may assume that the value of x never changes, regardless of what other code may do.
+To give the pointer top level const, you'd write:
 
-const int &y = d
+> `char x = 'x';  
+   char *const p = &x;`
 
- 
+> In this case, p will point to x forever; any attempt to change this is undefined behavior (and the compiler may put p in read-only memory, or assume that \*p refers to x, regardless of any other code).
 
-对象的初始化和赋值时，顶层const常被忽略，底层const不能忽略
+* 非引用类型的const对象初始化:const对象可以由非const对象初始化，反之亦可。
 
- 
+        int x = 100;
+        const int y = x; // Okay
+        const int x = 100;
+        int y = x; // Okay
 
-非引用类型的const对象初始化:
+* 普通的指针不能被const对象的地址初始化和赋值。
 
-const对象可以由非const对象初始化，反之亦可。
+        int x = 100;
+        const int *p = &x; // Okay
+        const int x = 100;
+        int *p = &x; // error, invalid conversion from 'const int*' to 'int*'
 
-普通的指针不能被const对象的地址初始化和赋值。
+* const引用类型对象初始化：  
+const引用可以被非const对象初始化；const引用可以被绑定到相关类型（存在隐式转换）或者右值上，会引入临时对象。
 
-int x = 100;
+        double dval = 3.14;
+        const int &ri = dval;
+        const int temp = dval; // create a temporary const int from the double
+        const int &ri = temp; // bind ri to that temporary object
 
-const int y = x; // Okay
-
- 
-
-const int x = 100;
-
-int y = x; // Okay
-
- 
-
-int x = 100;
-
-const int *p = &x; // Okay
-
- 
-
-const int x = 100;
-
-int *p = &x; // error, invalid conversion from 'const int*' to 'int*'
-
- 
-
-const引用类型对象初始化：
-
-const引用可以被非const对象初始化；
-
-const引用可以被绑定到相关类型（存在隐式转换）或者右值上，会引入临时对象。
-
-double dval = 3.14;
-
-const int &ri = dval;
-
-const int temp = dval; // create a temporary const int from the double
-
-const int &ri = temp; // bind ri to that temporary object
-
- 
-
-constexpr和常量表达式
+#####constexpr和常量表达式
 
 常量表达式（const expression）是指值不会改变并且在编译时就能得到计算结果的表达式。
 
