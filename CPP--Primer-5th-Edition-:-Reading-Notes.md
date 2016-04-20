@@ -291,21 +291,18 @@ void*类型指针可用于传递地址值（函数参数，函数返回值，被
 
 > A top level const qualifier affects the object itself. Others are only relevant with pointers and references. They do not make the object const, and only prevent modification through a path using the pointer or reference. Thus:
 
-> `char x;  
-   char const* p = &x;`
+> `char x;  char const* p = &x;`
 
-> This is not a top level const, and none of the objects are immutable. The expression \*p cannot be used to modify x, but other expressions can be; x is not const. For that matter \*const_cast<char\*>( p ) =
-'x' is legal and well defined.
+> This is not a top level const, and none of the objects are immutable. The expression \*p cannot be used to modify x, but other expressions can be; x is not const. For that matter `\*const_cast<char\*>( p ) =
+'x'` is legal and well defined.
 But
 
-> `char const x = 'x';  
-   char const* p = &x;`
+> `char const x = 'x';  char const* p = &x;`
 
 > This time, there is a top level const on x, so x is immutable. No expression is allowed to change it (even if const_cast is used). The compiler may put x in read only memory, and it may assume that the value of x never changes, regardless of what other code may do.
 To give the pointer top level const, you'd write:
 
-> `char x = 'x';  
-   char *const p = &x;`
+> `char x = 'x';  char *const p = &x;`
 
 > In this case, p will point to x forever; any attempt to change this is undefined behavior (and the compiler may put p in read-only memory, or assume that \*p refers to x, regardless of any other code).
 
@@ -332,63 +329,145 @@ const引用可以被非const对象初始化；const引用可以被绑定到相�
         const int &ri = temp; // bind ri to that temporary object
 
 #####constexpr和常量表达式
+* 字面值属于常量表达式，用常量表达式初始化的const对象也是常量表达式。
 
-常量表达式（const expression）是指值不会改变并且在编译时就能得到计算结果的表达式。
-
-字面值属于常量表达式，用常量表达式初始化的const对象也是常量表达式。
-
-const int max_files = 20;
-
-const int limit = max_files+1;
-
+        const int max_files = 20;
+        const int limit = max_files+1;
  
-
-constexpr变量
-
+* constexpr变量  
 C++11规定，允许将变量声明为constexpr类型以便由编译器来验证变量的值是否是一个常量表达式。
+声明为constexpr的变量**一定**是一个常量，而且**必须用常量表达式初始化**。
 
-声明为constexpr的变量一定是一个常量，而且必须用常量表达式初始化。
+        constexpr int mf = 20;
+        constexpr int limit = mf+1;
+        constexpr int sz = size(); // 只有当size是一个constexpr函数时才是合法的声明语句
 
-constexpr int mf = 20;
-
-constexpr int limit = mf+1;
-
-constexpr int sz = size(); // 只有当size是一个constexpr函数时才是合法的声明语句
-
- 
-
-字面值类型（literal type）
-
-常量表达式的值需要在编译时就得到计算，因此对声明constexpr时用到的类型必须有所限制，这类类型称为字面值类型
-
-算术类型，引用和指针都属于字面值类型
-
-指针和引用都能定义成constexpr，但它们的初始值却受到严格限制
-
+* 字面值类型（literal type）  
+常量表达式的值需要在编译时就得到计算，因此对声明constexpr时用到的类型必须有所限制，这类类型称为**字面值类型**  
+算术类型，引用和指针都属于**字面值类型**  
+指针和引用都能定义成constexpr，但它们的初始值却受到严格限制  
 一个constexpr指针的初始值必须是nullptr或者0，或者是存储于某个固定地址中的对象
 
-constexpr int *p = nullptr; // ok
-
- 
-
-int x = 100; // global variable
-
-constexpr int *p = &x; // ok
-
-constexpr int &y = x; // ok
-
- 
+        constexpr int *p = nullptr; // ok
+        int x = 100; // global variable
+        constexpr int *p = &x; // ok
+        constexpr int &y = x; // ok
 
 在constexpr声明中如果定义了一个指针，限定符constexpr仅对指针本身有效，与指针所指的对象无关
 
-const int *p = nullptr; // p is a pointer to const int
+        const int *p = nullptr; // p is a pointer to const int
+        constexpr int *q = nullptr; // q is a const pointer to int
 
-Constexpr int *q = nullptr; // q is a const pointer to int
+*** 
+##### Difference between `constexpr` and `const`
+> * Basic meaning and syntax
 
- 
+> Both keywords can be used in the declaration of objects as well as functions. The basic difference when applied to objects is this:
 
-数组和指针
+> - `const` declares an object as constant. This implies a guarantee that, once initialized, the value of that object won't change, and the compiler can make use of this fact for optimizations. It also helps prevent the programmer from writing code that modifies objects that were not meant to be modified after initialization.
 
+> - `constexpr` declares an object as fit for use in what the Standard calls **constant expressions**.  
+But note that `constexpr` is not the only way to do this.
+
+> When applied to functions the basic difference is this:
+
+> - `const` can only be used for non-static member functions, not functions in general. It gives a guarantee that the member function does not modify any of the non-static data members.
+
+> - `constexpr` can be used with both member and non-member functions, as well as constructors. It declares the function fit for use in constant expressions. The compiler will only accept it if the function meets certain criteria (7.1.5/3,4), most importantly (†):
+
+> + The function body must be non-virtual and extremely simple: Apart from typedefs and static asserts, only a single return statement is allowed. In the case of a constructor, only an initialization list, typedefs and static assert are allowed. (= default and = delete are allowed, too, though.)
+
+> + The arguments and the return type must be literal types (i.e., generally speaking, very simple types, typically scalars or aggregates)
+
+> * **Constant expressions**
+
+> As said above, `constexpr` declares both objects as well as functions as fit for use in constant expressions. A constant expression is more than merely constant:
+
+> - It can be used in places that require compile-time evaluation, for example, template parameters and array-size specifiers:
+
+> `template<int N>
+class fixed_size_list
+{ /*...*/ };`
+
+> `fixed_size_list<X> mylist;  // X must be an integer constant expression`
+
+> `int numbers[X];  // X must be an integer constant expression`
+
+> But note:
+
+> - Declaring something as constexpr does not necessarily guarantee that it will be evaluated at compile time. It can be used for such, but it can be used in other places that are evaluated at run-time, as well.
+
+> - An object may be fit for use in constant expressions without being declared constexpr. Example:
+
+> `int main()
+{
+  const int N = 3;
+  int numbers[N] = {1, 2, 3};  // N is constant expression
+  return 0;
+}`
+> This is possible because N, being constant and initialized at declaration time with a literal, satisfies the criteria for a constant expression, even if it isn't declared constexpr.
+
+> * So when do I actually have to use `constexpr`?
+
+An object like N above can be used as constant expression without being declared constexpr. This is true for all objects that are:
+
+const
+of integral or enumeration type and
+initialized at declaration time with an expression that is itself a constant expression 
+
+[This is due to §5.19/2: A constant expression must not include a subexpressions that involves "an lvalue-to-rvalue modification unless […] a glvalue of integral or enumeration type […]" Thanks to Richard Smith for correcting my earlier claim that this was true for all literal types.]
+
+For a function to be fit for use in constant expressions, it must be explicitly declared constexpr; it is not sufficient for it merely to satisfy the criteria for constant-expression functions. Example:
+
+template<int N>
+class list
+{ };
+
+constexpr int sqr1(int arg)
+{ return arg * arg; }
+
+int sqr2(int arg)
+{ return arg * arg; }
+
+int main()
+{
+  const int X = 2;
+  list<sqr1(X)> mylist1;  // OK: sqr1 is constexpr
+  list<sqr2(X)> mylist2;  // wrong: sqr2 is not constexpr
+  return 0;
+}
+When can I / should I use both, const and constexpr together?
+
+A. In object declarations. This is never necessary when both keywords refer to the same object to be declared. constexpr implies const.
+
+constexpr const int N = 5;
+is the same as
+
+constexpr int N = 5;
+However, note that there may be situations when the keywords each refer to different parts of the declaration:
+
+static constexpr int N = 3;
+
+int main()
+{
+  constexpr const int *NP = &N;
+  return 0;
+}
+Here, NP is declared as an address constant-expression, i.e. an pointer that is itself a constant expression. (This is possible when the address is generated by applying the address operator to a static/global constant expression.) Here, both constexpr and const are required: constexpr always refers to the expression being declared (here NP), while const refers to int (it declares a pointer-to-const). Removing the const would render the expression illegal (because (a) a pointer to a non-const object cannot be a constant expression, and (b) &N is in-fact a pointer-to-constant).
+
+B. In member function declarations. In C++11, constexpr implies const also for member functions. However, this is likely to change in C++14. According to the current drafts, constexpr will imply const only for objects, not for member functions, due to a proposed change to §7.1.5/8. Hence, a member function declared under C++11 as
+
+constexpr void f();
+will have to be declared as
+
+constexpr void f() const;
+under C++14 in order to still be usable as a const function. Best mark your constexpr member functions as const even now so as to avoid having to change a lot of code later on.
+
+(†) The conditions for acceptable constexpr functions will probably be relaxed for C++14. A proposal by Richard Smith has recently been adopted into the C++14 draft.
+
+***
+
+#####数组和指针
 1. 数组是分配了一块连续的存储区域，数组名可代表整个数组，可以用sizeof取得真实大小；
 
    指针则只分配了指针大小的内存，并且可以指向某个有效的存储区域。
