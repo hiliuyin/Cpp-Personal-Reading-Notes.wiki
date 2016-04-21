@@ -685,117 +685,78 @@ void f2(FC *pfParm); // f2：C++链接属性；pfParm：C链接属性
 auto i = 0, *p = &i;
 
 - 复合类型和auto
-
 编译器推断出来的auto类型有时候和初始值的类型并不完全一样
 
 当引用被作为初始值的时候，编译器以引用对象的类型作为auto的类型：
-
+```
 int i = 0, &r = i;
-
 auto a = r; // a is int
-
- 
+```
 
 auto一般会忽略掉顶层const，同时底层const则会保留下来
-
+```
 int i = 0;
-
 const int ci = i, &cr = ci;
-
 auto b = ci; // b is int
-
 auto c = cr; // c is int
-
 auto d = &i; // d is a pointer to int
-
 auto e = &ci; // e is a pointer to const int
-
- 
+```
 
 如果希望推断出的auto类型是一个顶层const，需要明确指出：
-
 const auto f = ci; // f is const int
 
- 
-
 可以将引用类型设为auto，顶层const不会被忽略，除此之外原来的初始化规则仍然适用，
-
+```
 auto &g ＝ ci; // g is a reference to const int
-
 auto &h = 42; // error
-
 const auto &j = 42; // ok
+```
 
- 
+* `decltype`类型指示符
 
-decltype类型指示符
-
-C++11引入了decltype，它的作用是选择并返回操作数的数据类型，
-
+- C++11引入了decltype，它的作用是选择并返回操作数的数据类型，
 在此过程中，编译器分析表达式并得到它的类型，但并不实际计算表达式的值
-
+```
 decltype(f()) sum = x;
+```
 
- 
-
-decltype处理顶层const和引用的方式与auto不同，如果decltype使用的表达式是一个变量，
-
+- decltype处理顶层const和引用的方式与auto不同，如果decltype使用的表达式是一个变量，
 则decltype返回该变量的类型（包括顶层const和引用在内）
-
+```
 const int ci = 0, &cj = ci;
-
 decltype(ci) x = 0; // x is const int
-
 decltype(cj) y = x; // y is const int&
-
 decltype(cj) z;  // error, z is a reference
-
- 
+```
 
 引用从来都是作为其所指对象的同义词出现，只有在decltype处是一个例外
 
- 
-
 如果decltype使用的表达式不是一个变量，则decltype返回表达式结果对应的类型
 
-有的表达式返回一个引用类型，因为着该表达式的结果对象是左值
+有的表达式返回一个引用类型，因为该表达式的结果对象是左值
 
+```
 int i = 42, *p = &i, &r = i;
-
 decltype(r+0) b; // ok, b is int
-
 decltype(*p) c; // error, c is int& (l-value)
-
- 
+```
 
 delctype((variable))的结果永远是引用
 
 decltype(variable)的结果只有当variable本身就是一个引用时才是引用
 
- 
-
-自定义数据类型
+* 自定义数据类型
 
 C++11规定，可以为数据成员提供一个类内初始值（in-class initializer）
-
 创建对象时，类内初始值将用于初始化数据成员，没有初始值的成员将被默认初始化
-
 对类内初始值的限制，或者放在花括号里，或者放在等号右边，不能使用圆括号
-
 struct Sales_data
-
 {
-
     std::string bookNo; // 默认初始化
-
     unsigned units_sold{0}; // ok
-
     double revenue = 0.0; // ok
-
-   
-
     int x(10); // error
-
 };
 
 * **标量类型（Scalar types）**
@@ -854,7 +815,7 @@ const char *str = s.c_str();
 
 > 为了将 POD 类型概念化，你可以通过拷贝其比特来拷贝它们。
 
-此外， POD 类型可以是非初始化的。例如：
+> 此外， POD 类型可以是非初始化的。例如：
 > ```
      struct RECT r; // value undefined
      POINT *ppoints = new POINT[100]; // ditto
