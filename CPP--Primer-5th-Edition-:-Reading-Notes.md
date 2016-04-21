@@ -37,61 +37,62 @@ float < double，在32位机器上，典型情况，float为4字节，double为8
 Write a program to determine the ranges of char, short, int, and long variables,  
 both signed and unsigned, by printing appropriate values from standard headers and by direct computation.
 ```
-    const int BITS_PER_BYTE = 8;
+const int BITS_PER_BYTE = 8;
+
+std::cout << "signed char: " << SCHAR_MIN << " to " << SCHAR_MAX << std::endl;
+std::cout << "signed char: " << (int)(signed char)(1<<(sizeof(signed char)*BITS_PER_BYTE - 1))
+          << " to " << (int)(signed char)(~(1<<(sizeof(signed char)*BITS_PER_BYTE - 1))) << std::endl;
     
-    std::cout << "signed char: " << SCHAR_MIN << " to " << SCHAR_MAX << std::endl;
-    std::cout << "signed char: " << (int)(signed char)(1<<(sizeof(signed char)*BITS_PER_BYTE - 1))
-              << " to " << (int)(signed char)(~(1<<(sizeof(signed char)*BITS_PER_BYTE - 1))) << std::endl;
+std::cout << "unsigned char: " << 0 << " to " << UCHAR_MAX << std::endl;
+std::cout << "unsigned char: " << 0 << " to " << (int)(unsigned char)(~0) << std::endl;
     
-    std::cout << "unsigned char: " << 0 << " to " << UCHAR_MAX << std::endl;
-    std::cout << "unsigned char: " << 0 << " to " << (int)(unsigned char)(~0) << std::endl;
+std::cout << "int : " << INT_MIN << " to " << INT_MAX << std::endl;
+std::cout << "int : " << (1<<(sizeof(int)*BITS_PER_BYTE - 1)) << " to " << ~(1<<(sizeof(int)*BITS_PER_BYTE - 1)) << std::endl;
     
-    std::cout << "int : " << INT_MIN << " to " << INT_MAX << std::endl;
-    std::cout << "int : " << (1<<(sizeof(int)*BITS_PER_BYTE - 1)) << " to " << ~(1<<(sizeof(int)*BITS_PER_BYTE - 1)) << std::endl;
+std::cout << "unsigned int: " << 0 << " to " << UINT_MAX << std::endl;
+std::cout << "unsigned int: " << 0 << " to " << ~(unsigned int)0 << std::endl;
+        
+std::cout << "long: " << LONG_MIN << " to " << LONG_MAX << std::endl;
+std::cout << "long: " << ((long)1 << (sizeof(long)*BITS_PER_BYTE - 1))
+          << " to " << ~((long)1 << (sizeof(long)*BITS_PER_BYTE - 1)) << std::endl;
     
-    std::cout << "unsigned int: " << 0 << " to " << UINT_MAX << std::endl;
-    std::cout << "unsigned int: " << 0 << " to " << ~(unsigned int)0 << std::endl;
-    
-    
-    std::cout << "long: " << LONG_MIN << " to " << LONG_MAX << std::endl;
-    std::cout << "long: " << ((long)1 << (sizeof(long)*BITS_PER_BYTE - 1))
-              << " to " << ~((long)1 << (sizeof(long)*BITS_PER_BYTE - 1)) << std::endl;
-    
-    std::cout << "long long: " << LONG_LONG_MIN << " to " << LONG_LONG_MAX << std::endl;
-    std::cout << "long long: " << ((long long)1 << (sizeof(long long)*BITS_PER_BYTE - 1))
-              << " to " << ~((long long)1 << (sizeof(long long)*BITS_PER_BYTE - 1)) << std::endl;
+std::cout << "long long: " << LONG_LONG_MIN << " to " << LONG_LONG_MAX << std::endl;
+std::cout << "long long: " << ((long long)1 << (sizeof(long long)*BITS_PER_BYTE - 1))
+          << " to " << ~((long long)1 << (sizeof(long long)*BITS_PER_BYTE - 1)) << std::endl;
 ```
 
 在stdint.h头文件中，按照c99标准7.18节定义了一系列具有特定宽度的整数类型（typedef），例如：
 
 ```
-    typedef unsigned char uint8_t;
-    typedef unsigned short int uint16_t;
-    typedef unsigned int uint32_t;
+typedef unsigned char uint8_t;
+typedef unsigned short int uint16_t;
+typedef unsigned int uint32_t;
 ```
 
 在格式化输入/输出这些特定宽度的整数类型时，应使用特定的宏操作以确保代码的正确和移植性，具体参考文件inttypes.h
 
 如果在C++中包含inttypes.h头文件，则必须在包含头文件前确保宏定义 __STDC_FORMAT_MACROS 的存在:
 
-    #define __STDC_FORMAT_MACROS
-    #include <inttypes.h>
-    #endif
+```
+#define __STDC_FORMAT_MACROS
+#include <inttypes.h>
+#endif
+```
 
 对于这些内建型别，需要注意编译器的隐式转换行为，注意如下代码:
 
 ```
-    #define VALUE_1 ((char)0xAA)
-    #define VALUE_2 ((char)0xAB)
-    int main()
-    {
-        uint8_t x = VALUE_1;    // x = 0xAA
-        if (x == VALUE_1)       // VALUE_1 和 x 被隐式整型提升为 int，VALUE_1 -> 0xFFFFAA
-            printf(“VALUE_1\n”);
-        else
-            printf(“VALUE_2\n”);
-        return 0;
-    }
+#define VALUE_1 ((char)0xAA)
+#define VALUE_2 ((char)0xAB)
+int main()
+{
+    uint8_t x = VALUE_1;    // x = 0xAA
+    if (x == VALUE_1)       // VALUE_1 和 x 被隐式整型提升为 int，VALUE_1 -> 0xFFFFAA
+        printf(“VALUE_1\n”);
+    else
+        printf(“VALUE_2\n”);
+    return 0;
+}
 ```
 
 C++标准中还定义了如下类型：
@@ -499,14 +500,14 @@ int main()
 ***
 
 ##### **数组和指针**
-1. 数组是分配了一块连续的存储区域，数组名可代表整个数组，可以用sizeof取得数组的真实大小；
-   指针则只分配了指针大小的内存，并且可以指向某个有效的存储区域。
+- 数组是分配了一块连续的存储区域，数组名可代表整个数组，可以用sizeof取得数组的真实大小；
+  指针则只分配了指针大小的内存，并且可以指向某个有效的存储区域。
  
-2. 数组名非左值，在此层面上，可以理解为常量；
-   指针可作为左值。
+- 数组名非左值，在此层面上，可以理解为常量；
+  指针可作为左值。
 
-3. 数组名在多数情况下会退化为指向数组第一个元素的指针（右值）。
-   数组不发生退化的地方有几个场合，
+- 数组名在多数情况下会退化为指向数组第一个元素的指针（右值）。
+数组不发生退化的地方有几个场合，
  + 声明时
  + 用作sizeof的操作数时
  + 用作&取址运算的操作数时 
@@ -520,13 +521,13 @@ sizeof(a);   // no degration.
 &a;          // no degration.
 ```
 
-C++中，数组还有其他场合不发生退化：
+- C++中，数组还有其他场合不发生退化：
  + 比如作为引用的initializer；
  + 作为typeid/typeinfo的操作数和模板推导时；
  + 作为decltype的参数时
 
-4. 解引用操作符可作用于指针和数组名：
-   对指针和一维数组解引用，会发生访存操作
+- 解引用操作符可作用于指针和数组名：
+ + 对指针和一维数组解引用，会发生访存操作
 ```
    int x = 100;
    int *p = &x;
@@ -534,33 +535,34 @@ C++中，数组还有其他场合不发生退化：
    int array[2] = { 10, 20 };
    *array = 30;  // { 30, 20 }
 ```
-   对多维数组解引用，只是类型改变。
+ + 对多维数组解引用，只是类型改变。
 ```
    int array[3][4];  // *array的类型是 int[4]
 ```
 
-5. 取址操作符可作用于数组名和指针：
-   对指针取址，取得的是指针所在的地址，即指向指针的指针；
-   对数组名取址，只是类型改变，得到的还是该数组首元素的地址。
+- 取址操作符可作用于数组名和指针：
+ + 对指针取址，取得的是指针所在的地址，即指向指针的指针；
+ + 对数组名取址，只是类型改变，得到的还是该数组首元素的地址。
 ```
     int array[10];   // sizeof(array) = 10*sizeof(int)
     printf(“0x%x\n”, &array);  // -> printf(“0x%x\n”, array);
                                // &array的类型: int (*)[10]
 ```
 
-6. 下标运算符[] 可作用于数组名和指针。
+- 下标运算符[] 可作用于数组名和指针。
 
-7. 当指向同一数组中的两个元素的指针相减时，结果是这两个元素的下标差值。
+- 当指向同一数组中的两个元素的指针相减时，结果是这两个元素的下标差值。
    标准引入了`ptrdiff_t`类型，定义在stddef.h(cstddef)头文件中，其类型为signed integer，用于表示这种差值。
 
-8. 多维数组实际上是数组的数组，首元素的类型就是数组类型。
+- 多维数组实际上是数组的数组，首元素的类型就是数组类型。
 ```
 int array[3][4];                leal    -64(%ebp), %eax
 int (*p1)[4] = array;           movl    %eax, -16(%ebp)
 // array的类型是 三个int[4]数组作为元素的数组 
-int (*p2)[4] = &array[2];     leal   -64(%ebp), %eax
-                              addl   $32, %eax
-                              movl   %eax, -12(%ebp)
+int (*p2)[4] = &array[2];
+leal   -64(%ebp), %eax
+addl   $32, %eax
+movl   %eax, -12(%ebp)
 // array[2]的类型是int[4]
 int *p3 = array[2];
 leal      -64(%ebp), %eax
@@ -568,35 +570,35 @@ addl     $16, %eax
 movl    %eax, -8(%ebp)
 ```
  
-9. C++11引入了名为begin()和end()的函数，这两个函数定义在iterator头文件
-   begin()函数返回指向数组首元素的地址，end()函数返回指向数组尾元素的下一位置的指针
+- C++11引入了名为begin()和end()的函数，这两个函数定义在iterator头文件
+  begin()函数返回指向数组首元素的地址，end()函数返回指向数组尾元素的下一位置的指针
 
-10. 标准库类型限定使用的下标必须是无符号类型，而内置数组的下标运算无此要求
+- 标准库类型限定使用的下标必须是无符号类型，而内置数组的下标运算无此要求
 ```
 int *p = &ia[2];
 int k = p[-2]; // p[-2]是ia[0]表示的那个元素
 ```
 
-11. 使用数组初始化vector对象
+- 使用数组初始化vector对象
 ```
 int int_arr[] = { 0, 1, 2, 3, 4, 5 };
 vector<int> ivec(begin(int_arr), end(int_arr));
 vector<int> subVec(int_arr+1, int_arr+4);
 ```
 
-12. C++11, auto和数组类型
+- C++11, auto和数组类型
 ```
 int ia[10];
-auto ia2(ia); // 发生退化，ia2类型是int*，指向ia的首元素
+auto ia2(ia); // 数组名发生退化，ia2类型是int*，指向ia的首元素
 ```
 
-13. C++11, decltype()和数组类型
+－ C++11, decltype()和数组类型
 ``` 
 int ia[10];
 decltype(ia) ia3; // ia3是数组
 ```
 
-14. 使用范围for语句处理多维数组
+－ 使用范围for语句处理多维数组
 ```
 int ia[3][4];
 size_t cnt = 0;
@@ -636,81 +638,55 @@ for (auto row : v)
 
 * **typedef**
 
-标识符或类型名并没有引入新的类型，而只是现有数据类型的同义词
+- 标识符或类型名并没有引入新的类型，而只是现有数据类型的同义词
 
-为了隐藏特定类型的实现，强调使用类型的目的；
+- 为了隐藏特定类型的实现，强调使用类型的目的；
 
-typedef unsigned int uint32_t;
+`typedef unsigned int uint32_t;`
 
- 
-
-简化复杂的类型定义，使其更易理解；
-
+- 简化复杂的类型定义，使其更易理解；
+```
 // 函数指针数组的不同写法
-
 typedef void (*PF)(int); 
-
 PF pf_array[5]; // 等价于  void (*pf_array[5])(int); 
 
- 
-
 // 返回函数指针的函数
-
 typedef void (*PF)(int);
-
-     PF foo(int); // 等价于void (*foo(int))(int);
-
- 
+PF foo(int); // 等价于void (*foo(int))(int);
 
 // 指向函数指针数组的指针
-
 typedef void (*PF)(int);
+PF (*pf_array_p)[5]; // 等价于 void (*(*pf_array_p)[5])(int);
+```
 
-     PF (*pf_array_p)[5]; // 等价于 void (*(*pf_array_p)[5])(int);
+- 允许一种类型用于多个目的，同时使得每次使用该类型的目的明确
 
- 
-
-允许一种类型用于多个目的，同时使得每次使用该类型的目的明确
-
- 
-
-容易犯错的typedef用法
-
+- 容易犯错的typedef用法
+```
 typedef char *cstring;
-
 extern const cstring cstr; // cstr的类型：char *const cstr;
-
- 
+```
 
 当链接指示符应用在一个声明上时，所有被它声明的函数都将受到链接指示符的影响
-
+```
 extern "C" void f1(void (*pfParm)(int)); // f1 和 pfParm 都具有C链接属性
-
 extern "C" typedef void FC(int);
-
 void f2(FC *pfParm); // f2：C++链接属性；pfParm：C链接属性
+```
 
- 
+* **`auto`类型说明符**
 
-auto类型说明符
+- C++11引入了`auto`类型说明符
 
-C++11引入了auto类型说明符
+- `auto`让编译器通过初始值来推断变量的类型，因此auto定义的变量必须有初始值
+`auto item = val1 + val2;`
 
-auto让编译器通过初始值来推断变量的类型，因此auto定义的变量必须有初始值
-
-auto item = val1 + val2;
-
-auto也能在一条语句中声明多个变量
-
+- auto也能在一条语句中声明多个变量
 auto i = 0, *p = &i;
 
- 
-
-复合类型和auto
+- 复合类型和auto
 
 编译器推断出来的auto类型有时候和初始值的类型并不完全一样
-
- 
 
 当引用被作为初始值的时候，编译器以引用对象的类型作为auto的类型：
 
@@ -822,116 +798,67 @@ struct Sales_data
 
 };
 
- 
-
-标量类型（Scalar types）
+* **标量类型（Scalar types）**
 
 Arithmetic types (3.9.1)，
-
 enumeration types,
-
 pointer types,
-
 pointer to member types (3.9.2),
-
 std::nullptr_t,
-
 and cv-qualified versions of these types (3.9.3)
+are collectively called **scalar types**.
 
-are collectively called scalar types.
+- 标量类型是POD（Plain Old Data）类型
 
-标量类型是POD（Plain Old Data）类型
-
- 
-
-C风格字符串 (C-Style Character Strings)
+* C风格字符串 (C-Style Character Strings)
 
 以空字符null (‘\0’ 和 L’\0’)结尾的字符数组。
 
-        char s[] = {‘a’, ‘b’, ‘c’}; // 不是C风格字符串
+char s[] = {‘a’, ‘b’, ‘c’}; // 不是C风格字符串
+char s[] = “abc”; // C风格字符串
 
-        char s[] = “abc”; // C风格字符串
+字符串字面值的类型是const char类型的字符数组。
 
- 
-
-    字符串字面值的类型是const char类型的字符数组。
-
- 
-
-    通过(const) char*类型的指针来操纵C风格字符串。
-
-        char *p = “hello”; // 指向只读数据块的指针，字符串可能被编译器放入字符串池。
-
-        p[1] = 'x'; // 可通过编译，但是会引起segmentation fault
-
-        char s[] = “hello”; // 可写数据块（全局或静态）或者堆栈（局部）
-
-        const char *p = “hello”;
-
-        const char s[] = “hello”;  // 注意这两种声明的区别
-
- 
+通过(const) char*类型的指针来操纵C风格字符串。
+char *p = “hello”; // 指向只读数据块的指针，字符串可能被编译器放入字符串池。
+p[1] = 'x'; // 可通过编译，但是会引起segmentation fault
+char s[] = “hello”; // 可写数据块（全局或静态）或者堆栈（局部）
+const char *p = “hello”;
+const char s[] = “hello”;  // 注意这两种声明的区别
 
 size_t是标准库中与机器相关的typedef类型定义，其类型定义在stddef.h中(cstddef)，标准规定其为unsigned integer类型
 
- 
-
 永远不要忘记字符串结束符 null
 
- 
-
-使用 strn.. 函数处理C风格字符串
-
- 
+使用 `strn..` 函数处理C风格字符串
 
 string类提供了c_str()函数用于返回C风格字符串，返回值类型是const char*
-
+```
 string s("hello world");
-
 const char *str = s.c_str();
+```
 
+* **POD(Plain Old Data) type**
+
+> A type that consists of nothing but Plain Old Data.
+
+> A POD type is a C++ type that has an equivalent in C, and that uses the same rules as C uses for initialization, copying, layout, and addressing.
+
+> As an example, the C declaration struct Fred x; does not initialize the members of the Fred variable x. To make this same behavior happen in C++, Fred would need to not have any constructors. Similarly to make the C++ version of copying the same as the C version, the C++ Fred must not have overloaded the assignment operator. To make sure the other rules match, the C++ version must not have virtual functions, base classes, non-static members that are private or protected, or a destructor. It can, however, have static data members, static member functions, and non-static non-virtual member functions.
+
+> The actual definition of a POD type is recursive and gets a little gnarly. Here's a slightly simplified definition of POD: a POD type's non-static data members must be public and can be of any of these types: bool, any numeric type including the various char variants, any enumeration type, any data-pointer type (that is, any type convertible to void*), any pointer-to-function type, or any POD type, including arrays of any of these.
+
+> Note: data-pointers and pointers-to-function are okay, but pointers-to-member are not. Also note that references are not allowed. In addition, a POD type can't have constructors, virtual functions, base classes, or an overloaded assignment operator.
  
+> 你可以将 POD 类型看作是一种来自外太空的用绿色保护层包装的数据类型，POD 意为“Plain Old Data”（译者：如果一定要译成中文，那就叫“彻头彻尾的老数据”怎么样！）这就是 POD 类型的含义。其确切定义相当粗糙（参见 C++ ISO 标准），其基本意思是 POD 类型包含与 C 兼容的原始数据。例如，结构和整型是 POD 类型，但带有构造函数或虚拟函数的类则不是。 POD 类型没有虚拟函数，基类，用户定义的构造函数，拷贝构造，赋值操作符或析构函数。
 
-POD(Plain Old Data) type
-
-A type that consists of nothing but Plain Old Data.
-
- 
-
-A POD type is a C++ type that has an equivalent in C, and that uses the same rules as C uses for initialization, copying, layout, and addressing.
-
- 
-
-As an example, the C declaration struct Fred x; does not initialize the members of the Fred variable x. To make this same behavior happen in C++, Fred would need to not have any constructors. Similarly to make the C++ version of copying the same as the C version, the C++ Fred must not have overloaded the assignment operator. To make sure the other rules match, the C++ version must not have virtual functions, base classes, non-static members that are private or protected, or a destructor. It can, however, have static data members, static member functions, and non-static non-virtual member functions.
-
- 
-
-The actual definition of a POD type is recursive and gets a little gnarly. Here's a slightly simplified definition of POD: a POD type's non-static
-
- data members must be public and can be of any of these types: bool, any numeric type including the various char variants, any enumeration type, any
-
- data-pointer type (that is, any type convertible to void*), any pointer-to-function type, or any POD type, including arrays of any of these.
-
- 
-
-Note: data-pointers and pointers-to-function are okay, but pointers-to-member are not. Also note that references are not allowed. In addition, a POD type can't have constructors, virtual functions, base classes, or an overloaded assignment operator.
-
- 
-
-你可以将 POD 类型看作是一种来自外太空的用绿色保护层包装的数据类型，POD 意为“Plain Old Data”（译者：如果一定要译成中文，那就叫“彻头彻尾的老数据”怎么样！）这就是 POD 类型的含义。其确切定义相当粗糙（参见 C++ ISO 标准），其基本意思是 POD 类型包含与 C 兼容的原始数据。例如，结构和整型是 POD 类型，但带有构造函数或虚拟函数的类则不是。 POD 类型没有虚拟函数，基类，用户定义的构造函数，拷贝构造，赋值操作符或析构函数。
-
- 
-
-为了将 POD 类型概念化，你可以通过拷贝其比特来拷贝它们。
+> 为了将 POD 类型概念化，你可以通过拷贝其比特来拷贝它们。
 
 此外， POD 类型可以是非初始化的。例如：
-
+> ```
      struct RECT r; // value undefined
-
      POINT *ppoints = new POINT[100]; // ditto
-
      String s; // calls ctor ==> not POD
+> ```
 
- 
-
-非 POD 类型通常需要初始化，不论是调用缺省的构造函数（编译器提供的）还是自己写的构造函数。
+> 非 POD 类型通常需要初始化，不论是调用缺省的构造函数（编译器提供的）还是自己写的构造函数。
