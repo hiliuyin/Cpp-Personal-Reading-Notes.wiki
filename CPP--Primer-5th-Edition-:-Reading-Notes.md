@@ -36,7 +36,7 @@ float < double，在32位机器上，典型情况，float为4字节，double为8
 下面是一道很经典的题目，有关整数类型的宽度:  
 Write a program to determine the ranges of char, short, int, and long variables,  
 both signed and unsigned, by printing appropriate values from standard headers and by direct computation.
-
+```
     const int BITS_PER_BYTE = 8;
     
     std::cout << "signed char: " << SCHAR_MIN << " to " << SCHAR_MAX << std::endl;
@@ -60,12 +60,15 @@ both signed and unsigned, by printing appropriate values from standard headers a
     std::cout << "long long: " << LONG_LONG_MIN << " to " << LONG_LONG_MAX << std::endl;
     std::cout << "long long: " << ((long long)1 << (sizeof(long long)*BITS_PER_BYTE - 1))
               << " to " << ~((long long)1 << (sizeof(long long)*BITS_PER_BYTE - 1)) << std::endl;
+```
 
 在stdint.h头文件中，按照c99标准7.18节定义了一系列具有特定宽度的整数类型（typedef），例如：
 
+```
     typedef unsigned char uint8_t;
     typedef unsigned short int uint16_t;
     typedef unsigned int uint32_t;
+```
 
 在格式化输入/输出这些特定宽度的整数类型时，应使用特定的宏操作以确保代码的正确和移植性，具体参考文件inttypes.h
 
@@ -77,6 +80,7 @@ both signed and unsigned, by printing appropriate values from standard headers a
 
 对于这些内建型别，需要注意编译器的隐式转换行为，注意如下代码:
 
+```
     #define VALUE_1 ((char)0xAA)
     #define VALUE_2 ((char)0xAB)
     int main()
@@ -88,6 +92,7 @@ both signed and unsigned, by printing appropriate values from standard headers a
             printf(“VALUE_2\n”);
         return 0;
     }
+```
 
 C++标准中还定义了如下类型：
 
@@ -292,7 +297,7 @@ void*类型指针可用于传递地址值（函数参数，函数返回值，被
 > A top level const qualifier affects the object itself. Others are only relevant with pointers and references. They do not make the object const, and only prevent modification through a path using the pointer or reference. Thus:
 
 > ```
-> char x;  char const* p = &x;
+char x;  char const* p = &x;
 > ```
 
 > This is not a top level const, and none of the objects are immutable. The expression \*p cannot be used to modify x, but other expressions can be; x is not const. For that matter `\*const_cast<char\*>( p ) =
@@ -300,14 +305,14 @@ void*类型指针可用于传递地址值（函数参数，函数返回值，被
 But
 
 > ```
-> char const x = 'x';  char const* p = &x;
+char const x = 'x';  char const* p = &x;
 > ```
 
 > This time, there is a top level const on x, so x is immutable. No expression is allowed to change it (even if const_cast is used). The compiler may put x in read only memory, and it may assume that the value of x never changes, regardless of what other code may do.
 To give the pointer top level const, you'd write:
 
 > ```
-> char x = 'x';  char *const p = &x;
+char x = 'x';  char *const p = &x;
 > ```
 
 > In this case, p will point to x forever; any attempt to change this is undefined behavior (and the compiler may put p in read-only memory, or assume that \*p refers to x, regardless of any other code).
