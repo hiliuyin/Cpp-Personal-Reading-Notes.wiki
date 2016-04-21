@@ -115,7 +115,7 @@ C++标准中还定义了如下类型：
 在C中，字符常量的类型是int：sizeof('a') == 4  
 在C++中，字符常量的类型是char：sizeof('a') == 1
 
-####变量（Variable）
+#### **变量（Variable）**
 变量具有右值属性（r-value）和左值属性（l-value），是可寻址的。
 
 在此处需要强调一下对象和变量这两个概念：  
@@ -157,10 +157,10 @@ C++标准中还定义了如下类型：
     int x(1);   // direct-initialization
     x = 10;     // assignment
 
-####复合类型（Compound type）
+#### **复合类型（Compound type）**
 复合类型的声明语句由一个基本数据类型（basic type）和紧随其后的一个声明符（declarator）列表组成。
 
-#####指针（Pointer）
+##### **指针（Pointer）**
 * 指针用于指向一个对象，从而我们可以通过指针去间接地操作该对象
 
 * 指针的值是另外一个对象的地址，而指针的类型则用于如何去解析该地址
@@ -231,7 +231,7 @@ void*类型指针可用于传递地址值（函数参数，函数返回值，被
         const int * p = &x; // ok, 自以为指向const对象的指针
         x = 200; // ok
 
-#####引用 (Reference)
+##### **引用 (Reference)**
 * 引用相当于对象的别名（alias），通过引用我们可以间接地去操纵该对象
 
 * 此处涉及的引用是对左值的引用（l-value reference）, 在C++11中引入了右值引用(r-value reference)
@@ -291,18 +291,24 @@ void*类型指针可用于传递地址值（函数参数，函数返回值，被
 
 > A top level const qualifier affects the object itself. Others are only relevant with pointers and references. They do not make the object const, and only prevent modification through a path using the pointer or reference. Thus:
 
-> `char x;  char const* p = &x;`
+> ```
+> char x;  char const* p = &x;
+> ```
 
 > This is not a top level const, and none of the objects are immutable. The expression \*p cannot be used to modify x, but other expressions can be; x is not const. For that matter `\*const_cast<char\*>( p ) =
 'x'` is legal and well defined.
 But
 
-> `char const x = 'x';  char const* p = &x;`
+> ```
+> char const x = 'x';  char const* p = &x;
+> ```
 
 > This time, there is a top level const on x, so x is immutable. No expression is allowed to change it (even if const_cast is used). The compiler may put x in read only memory, and it may assume that the value of x never changes, regardless of what other code may do.
 To give the pointer top level const, you'd write:
 
-> `char x = 'x';  char *const p = &x;`
+> ```
+> char x = 'x';  char *const p = &x;
+> ```
 
 > In this case, p will point to x forever; any attempt to change this is undefined behavior (and the compiler may put p in read-only memory, or assume that \*p refers to x, regardless of any other code).
 
@@ -360,7 +366,7 @@ C++11规定，允许将变量声明为constexpr类型以便由编译器来验证
 
 *** 
 ##### Difference between `constexpr` and `const`
-> * Basic meaning and syntax
+> * **Basic meaning and syntax**
 
 > Both keywords can be used in the declaration of objects as well as functions. The basic difference when applied to objects is this:
 
@@ -375,9 +381,9 @@ But note that `constexpr` is not the only way to do this.
 
 > - `constexpr` can be used with both member and non-member functions, as well as constructors. It declares the function fit for use in constant expressions. The compiler will only accept it if the function meets certain criteria (7.1.5/3,4), most importantly (†):
 
-> + The function body must be non-virtual and extremely simple: Apart from typedefs and static asserts, only a single return statement is allowed. In the case of a constructor, only an initialization list, typedefs and static assert are allowed. (= default and = delete are allowed, too, though.)
+>  + The function body must be non-virtual and extremely simple: Apart from typedefs and static asserts, only a single return statement is allowed. In the case of a constructor, only an initialization list, typedefs and static assert are allowed. (= default and = delete are allowed, too, though.)
 
-> + The arguments and the return type must be literal types (i.e., generally speaking, very simple types, typically scalars or aggregates)
+>  + The arguments and the return type must be literal types (i.e., generally speaking, very simple types, typically scalars or aggregates)
 
 > * **Constant expressions**
 
@@ -385,13 +391,15 @@ But note that `constexpr` is not the only way to do this.
 
 > - It can be used in places that require compile-time evaluation, for example, template parameters and array-size specifiers:
 
-> `template<int N>
-class fixed_size_list
-{ /*...*/ };`
+> ```
+> template<int N>  
+class fixed_size_list  
+{ /*...*/ };
+> ```
 
-> `fixed_size_list<X> mylist;  // X must be an integer constant expression`
+> ```fixed_size_list<X> mylist;  // X must be an integer constant expression```
 
-> `int numbers[X];  // X must be an integer constant expression`
+> ```int numbers[X];  // X must be an integer constant expression```
 
 > But note:
 
@@ -399,292 +407,231 @@ class fixed_size_list
 
 > - An object may be fit for use in constant expressions without being declared constexpr. Example:
 
-> `int main()
+> ```
+int main()  
 {
   const int N = 3;
   int numbers[N] = {1, 2, 3};  // N is constant expression
   return 0;
-}`
+}
+> ```
+
 > This is possible because N, being constant and initialized at declaration time with a literal, satisfies the criteria for a constant expression, even if it isn't declared constexpr.
 
 > * So when do I actually have to use `constexpr`?
 
-An object like N above can be used as constant expression without being declared constexpr. This is true for all objects that are:
+> - An object like N above can be used as constant expression without being declared constexpr. This is true for all objects that are:
 
-const
-of integral or enumeration type and
-initialized at declaration time with an expression that is itself a constant expression 
+>  + const
+>  + of integral or enumeration type and
+>  + initialized at declaration time with an expression that is itself a constant expression 
 
-[This is due to §5.19/2: A constant expression must not include a subexpressions that involves "an lvalue-to-rvalue modification unless […] a glvalue of integral or enumeration type […]" Thanks to Richard Smith for correcting my earlier claim that this was true for all literal types.]
+> [This is due to §5.19/2: A constant expression must not include a subexpressions that involves "an lvalue-to-rvalue modification unless […] a glvalue of integral or enumeration type […]" Thanks to Richard Smith for correcting my earlier claim that this was true for all literal types.]
 
-For a function to be fit for use in constant expressions, it must be explicitly declared constexpr; it is not sufficient for it merely to satisfy the criteria for constant-expression functions. Example:
+> - For a function to be fit for use in constant expressions, it must be explicitly declared constexpr; it is not sufficient for it merely to satisfy the criteria for constant-expression functions. Example:
 
-template<int N>
+> ```
+> template<int N>
 class list
 { };
+> ```
 
-constexpr int sqr1(int arg)
+> ```
+> constexpr int sqr1(int arg)
 { return arg * arg; }
+> ```
 
-int sqr2(int arg)
+> ```
+> int sqr2(int arg)
 { return arg * arg; }
+> ```
 
-int main()
+> ```
+> int main()
 {
   const int X = 2;
   list<sqr1(X)> mylist1;  // OK: sqr1 is constexpr
   list<sqr2(X)> mylist2;  // wrong: sqr2 is not constexpr
   return 0;
 }
-When can I / should I use both, const and constexpr together?
+> ```
 
-A. In object declarations. This is never necessary when both keywords refer to the same object to be declared. constexpr implies const.
+> * **When can I / should I use both, `const` and `constexpr` together?**
 
-constexpr const int N = 5;
-is the same as
+> - 1. In object declarations. This is never necessary when both keywords refer to the same object to be declared. constexpr implies const.
 
-constexpr int N = 5;
-However, note that there may be situations when the keywords each refer to different parts of the declaration:
+> `constexpr const int N = 5;`
 
-static constexpr int N = 3;
+> is the same as
 
+> `constexpr int N = 5;`
+
+> However, note that there may be situations when the keywords each refer to different parts of the declaration:
+
+> ```
+> static constexpr int N = 3;
 int main()
 {
   constexpr const int *NP = &N;
   return 0;
 }
-Here, NP is declared as an address constant-expression, i.e. an pointer that is itself a constant expression. (This is possible when the address is generated by applying the address operator to a static/global constant expression.) Here, both constexpr and const are required: constexpr always refers to the expression being declared (here NP), while const refers to int (it declares a pointer-to-const). Removing the const would render the expression illegal (because (a) a pointer to a non-const object cannot be a constant expression, and (b) &N is in-fact a pointer-to-constant).
+> ```
 
-B. In member function declarations. In C++11, constexpr implies const also for member functions. However, this is likely to change in C++14. According to the current drafts, constexpr will imply const only for objects, not for member functions, due to a proposed change to §7.1.5/8. Hence, a member function declared under C++11 as
+> Here, NP is declared as an address constant-expression, i.e. an pointer that is itself a constant expression. (This is possible when the address is generated by applying the address operator to a static/global constant expression.) Here, both constexpr and const are required: constexpr always refers to the expression being declared (here NP), while const refers to int (it declares a pointer-to-const). Removing the const would render the expression illegal (because (a) a pointer to a non-const object cannot be a constant expression, and (b) &N is in-fact a pointer-to-constant).
 
-constexpr void f();
-will have to be declared as
+> - B. In member function declarations. In C++11, constexpr implies const also for member functions. However, this is likely to change in C++14. According to the current drafts, constexpr will imply const only for objects, not for member functions, due to a proposed change to §7.1.5/8. Hence, a member function declared under C++11 as
 
-constexpr void f() const;
-under C++14 in order to still be usable as a const function. Best mark your constexpr member functions as const even now so as to avoid having to change a lot of code later on.
+> `constexpr void f();`
 
-(†) The conditions for acceptable constexpr functions will probably be relaxed for C++14. A proposal by Richard Smith has recently been adopted into the C++14 draft.
+> will have to be declared as
+
+> `constexpr void f() const;`
+
+> under C++14 in order to still be usable as a const function. Best mark your constexpr member functions as const even now so as to avoid having to change a lot of code later on.
+
+> (†) The conditions for acceptable constexpr functions will probably be relaxed for C++14. A proposal by Richard Smith has recently been adopted into the C++14 draft.
 
 ***
 
-#####数组和指针
-1. 数组是分配了一块连续的存储区域，数组名可代表整个数组，可以用sizeof取得真实大小；
-
+##### **数组和指针**
+1. 数组是分配了一块连续的存储区域，数组名可代表整个数组，可以用sizeof取得数组的真实大小；
    指针则只分配了指针大小的内存，并且可以指向某个有效的存储区域。
-
  
-
 2. 数组名非左值，在此层面上，可以理解为常量；
-
    指针可作为左值。
 
- 
-
 3. 数组名在多数情况下会退化为指向数组第一个元素的指针（右值）。
-
    数组不发生退化的地方有几个场合，
+ + 声明时
+ + 用作sizeof的操作数时
+ + 用作&取址运算的操作数时 
 
-一是声明时
-
-一是用作sizeof的操作数时
-
-一是用作&取址运算的操作数时 
-
+```
 int a[3] = {1,2,3};
-
 int b[3];
-
-b = a;       // error. b converted to int* (rvalue): array degration.
-
+b = a;       // error: b converted to int* (rvalue): array degration.
 int *p = a;  // array degration: a converted to an rvalue of int*
-
 sizeof(a);   // no degration.
-
 &a;          // no degration.
+```
 
- 
-
-   C++中，数组还有其他场合不发生退化：
-
-       比如作为引用的initializer；
-
-       作为typeid/typeinfo的操作数和模板推导时；
-
-   作为decltype的参数时
-
- 
+C++中，数组还有其他场合不发生退化：
+ + 比如作为引用的initializer；
+ + 作为typeid/typeinfo的操作数和模板推导时；
+ + 作为decltype的参数时
 
 4. 解引用操作符可作用于指针和数组名：
-
    对指针和一维数组解引用，会发生访存操作
-
+```
    int x = 100;
-
-            int *p = &x;
-
-            *p = 200;  // x -> 200
-
-            int array[2] = { 10, 20 };
-
-            *array = 30;  // { 30, 20 }
-
-        对多维数组解引用，只是类型改变。
-
-            int array[3][4];  // *array的类型是 int[4]
-
- 
+   int *p = &x;
+   *p = 200;  // x -> 200
+   int array[2] = { 10, 20 };
+   *array = 30;  // { 30, 20 }
+```
+   对多维数组解引用，只是类型改变。
+```
+   int array[3][4];  // *array的类型是 int[4]
+```
 
 5. 取址操作符可作用于数组名和指针：
-
-        对指针取址，取得的是指针所在的地址，即指向指针的指针；
-
-        对数组名取址，只是类型改变，得到的还是该数组首元素的地址。
-
-             int array[10];   // sizeof(array) = 10*sizeof(int)
-
-             printf(“0x%x\n”, &array);  // -> printf(“0x%x\n”, array);
-
-                                        // &array的类型:  int (*)[10]
+   对指针取址，取得的是指针所在的地址，即指向指针的指针；
+   对数组名取址，只是类型改变，得到的还是该数组首元素的地址。
+```
+    int array[10];   // sizeof(array) = 10*sizeof(int)
+    printf(“0x%x\n”, &array);  // -> printf(“0x%x\n”, array);
+                               // &array的类型: int (*)[10]
+```
 
 6. 下标运算符[] 可作用于数组名和指针。
 
- 
-
 7. 当指向同一数组中的两个元素的指针相减时，结果是这两个元素的下标差值。
-
-        标准引入了ptrdiff_t类型，定义在stddef.h(cstddef)头文件中，其类型为signed integer，用于表示这种差值。
-
- 
+   标准引入了`ptrdiff_t`类型，定义在stddef.h(cstddef)头文件中，其类型为signed integer，用于表示这种差值。
 
 8. 多维数组实际上是数组的数组，首元素的类型就是数组类型。
-
+```
 int array[3][4];                leal    -64(%ebp), %eax
-
 int (*p1)[4] = array;           movl    %eax, -16(%ebp)
-
-             // array的类型是 三个int[4]数组作为元素的数组 
-
- 
-
+// array的类型是 三个int[4]数组作为元素的数组 
 int (*p2)[4] = &array[2];     leal   -64(%ebp), %eax
-
-   addl   $32, %eax
-
-                                       movl   %eax, -12(%ebp)
-
-             // array[2]的类型是int[4]
-
- 
-
+                              addl   $32, %eax
+                              movl   %eax, -12(%ebp)
+// array[2]的类型是int[4]
 int *p3 = array[2];
-
 leal      -64(%ebp), %eax
-
 addl     $16, %eax
-
 movl    %eax, -8(%ebp)
-
+```
  
+9. C++11引入了名为begin()和end()的函数，这两个函数定义在iterator头文件
+   begin()函数返回指向数组首元素的地址，end()函数返回指向数组尾元素的下一位置的指针
 
-     9. C++11引入了名为begin()和end()的函数，这两个函数定义在iterator头文件
-
-    begin()函数返回指向数组首元素的地址，end()函数返回指向数组尾元素的下一位置的指针
-
- 
-
-     10. 标准库类型限定使用的下标必须是无符号类型，而内置数组的下标运算无此要求
-
+10. 标准库类型限定使用的下标必须是无符号类型，而内置数组的下标运算无此要求
+```
 int *p = &ia[2];
-
 int k = p[-2]; // p[-2]是ia[0]表示的那个元素
+```
 
- 
-
-     11. 使用数组初始化vector对象
-
+11. 使用数组初始化vector对象
+```
 int int_arr[] = { 0, 1, 2, 3, 4, 5 };
-
 vector<int> ivec(begin(int_arr), end(int_arr));
-
 vector<int> subVec(int_arr+1, int_arr+4);
+```
 
- 
-
-     12. int ia[10];
-
+12. C++11, auto和数组类型
+```
+int ia[10];
 auto ia2(ia); // 发生退化，ia2类型是int*，指向ia的首元素
+```
 
- 
-
-     13. int ia[10];
-
+13. C++11, decltype()和数组类型
+``` 
+int ia[10];
 decltype(ia) ia3; // ia3是数组
+```
 
- 
-
-     14. 使用范围for语句处理多维数组
-
+14. 使用范围for语句处理多维数组
+```
 int ia[3][4];
-
 size_t cnt = 0;
-
 for (auto &row : ia)  // 外层循环必须是reference，否则会退化为指针
-
-for (auto &col : row)
-
-    col = cnt++;
-
- 
+    for (auto &col : row)
+        col = cnt++;
 
 for (const auto &row : ia) // 外层循环的控制变量必须是reference
-
-for (auto col : row)
-
-cout << col << endl;
-
- 
+    for (auto col : row)
+        cout << col << endl;
 
 vector<vector<int>> v; // vector和数组的区别
-
 for (auto row : v)
+    for (auto col : row)
+        cout << col << endl;
+```
 
-for (auto col : row)
+#####枚举(Enumerations)
 
-cout << col << endl;
+枚举成员是常量，必须用常量表达式初始化，枚举成员值可以不唯一（值可以重复）。
 
- 
-
-枚举(Enumerations)
-
- 枚举成员是常量，必须用常量表达式初始化，枚举成员值可以不唯一（值可以重复）。
-
+```
+ constexpr int foo() { return 100; }
  enum E {
-
  E1 = 99,
-
  E2 = 99,  // Okay
-
- E3 = sizeof(int)  // Okay
-
+ E3 = sizeof(int),  // Okay
+ E4 = foo() // Okay, foo() is constant expression
  };
+```
 
- 
+枚举类型的对象的初始化和赋值只能通过其枚举成员或同一枚举类型的其它对象来进行。
 
- 枚举类型的对象的初始化和赋值只能通过其枚举成员或同一枚举类型的其它对象来进行。
+枚举类型的宽度是implementation-defined的，只要规定了其宽度能容纳下最大的枚举成员值:
+- C中char和integer类型都可以，选择权在于实现；
+- C++中则是int->unsigned int->long->unsigned long，依次选择。
 
- 枚举类型的宽度是implementation-defined的，只要规定了其宽度能容纳下最大的枚举成员值:
-
- C中char和integer类型都可以，选择权在于实现；
-
- C++中则是int->unsigned int->long->unsigned long，依次选择。
-
- 
-
- typedef
+* **typedef**
 
 标识符或类型名并没有引入新的类型，而只是现有数据类型的同义词
-
- 
 
 为了隐藏特定类型的实现，强调使用类型的目的；
 
