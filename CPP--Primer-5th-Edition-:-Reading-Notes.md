@@ -755,6 +755,7 @@ decltype(*p) c; // error, 因为*p为左值, c is int& (l-value)
 C++11规定，可以为数据成员提供一个类内初始值（in-class initializer）
 创建对象时，类内初始值将用于初始化数据成员，没有初始值的成员将被默认初始化
 对类内初始值的限制，或者放在花括号里，或者放在等号右边，不能使用圆括号
+```
 struct Sales_data
 {
     std::string bookNo; // 默认初始化
@@ -762,16 +763,19 @@ struct Sales_data
     double revenue = 0.0; // ok
     int x(10); // error
 };
+```
 
 ##### **标量类型（Scalar types）**
 
-Arithmetic types (3.9.1)，
-enumeration types,
-pointer types,
-pointer to member types (3.9.2),
-std::nullptr_t,
-and cv-qualified versions of these types (3.9.3)
-are collectively called **scalar types**.
+**Arithmetic types** (3.9.1)，
+**enumeration types**,
+**pointer types**,
+**pointer to member types** (3.9.2),
+**std::nullptr_t**,
+and 
+**cv-qualified versions of these types** (3.9.3)
+are collectively called 
+**scalar types**.
 
 - 标量类型是POD（Plain Old Data）类型
 
@@ -782,9 +786,10 @@ are collectively called **scalar types**.
 char s[] = {‘a’, ‘b’, ‘c’}; // 不是C风格字符串
 char s[] = “abc”; // C风格字符串
 ```
-字符串字面值的类型是const char类型的字符数组。
 
-通过(const) char*类型的指针来操纵C风格字符串。
+字符串字面值的类型是const char类型的字符数组
+
+通过(const) char*类型的指针来操纵C风格字符串
 ```
 char *p = “hello”; // 指向只读数据块的指针，字符串可能被编译器放入字符串池。
 p[1] = 'x'; // 可通过编译，但是会引起segmentation fault
