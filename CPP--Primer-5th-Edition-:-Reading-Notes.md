@@ -750,7 +750,7 @@ decltype(*p) c; // error, 因为*p为左值, c is int& (l-value)
 
 - decltype(variable)的结果只有当variable本身就是一个引用时才是引用
 
-* 自定义数据类型
+##### 自定义数据类型
 
 C++11规定，可以为数据成员提供一个类内初始值（in-class initializer）
 创建对象时，类内初始值将用于初始化数据成员，没有初始值的成员将被默认初始化
@@ -763,7 +763,7 @@ struct Sales_data
     int x(10); // error
 };
 
-* **标量类型（Scalar types）**
+##### **标量类型（Scalar types）**
 
 Arithmetic types (3.9.1)，
 enumeration types,
@@ -775,21 +775,23 @@ are collectively called **scalar types**.
 
 - 标量类型是POD（Plain Old Data）类型
 
-* C风格字符串 (C-Style Character Strings)
+##### C风格字符串 (C-Style Character Strings)
 
 以空字符null (‘\0’ 和 L’\0’)结尾的字符数组。
-
+```
 char s[] = {‘a’, ‘b’, ‘c’}; // 不是C风格字符串
 char s[] = “abc”; // C风格字符串
-
+```
 字符串字面值的类型是const char类型的字符数组。
 
 通过(const) char*类型的指针来操纵C风格字符串。
+```
 char *p = “hello”; // 指向只读数据块的指针，字符串可能被编译器放入字符串池。
 p[1] = 'x'; // 可通过编译，但是会引起segmentation fault
 char s[] = “hello”; // 可写数据块（全局或静态）或者堆栈（局部）
 const char *p = “hello”;
 const char s[] = “hello”;  // 注意这两种声明的区别
+```
 
 size_t是标准库中与机器相关的typedef类型定义，其类型定义在stddef.h中(cstddef)，标准规定其为unsigned integer类型
 
@@ -803,7 +805,7 @@ string s("hello world");
 const char *str = s.c_str();
 ```
 
-* **POD(Plain Old Data) type**
+##### **POD(Plain Old Data) type**
 
 > A type that consists of nothing but Plain Old Data.
 
