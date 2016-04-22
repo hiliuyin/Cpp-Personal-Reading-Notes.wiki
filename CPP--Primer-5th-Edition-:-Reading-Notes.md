@@ -752,7 +752,7 @@ decltype(*p) c; // error, 因为*p为左值, c is int& (l-value)
 
 ##### 自定义数据类型
 
-C++11规定，可以为数据成员提供一个类内初始值（in-class initializer）
+- C++11规定，可以为数据成员提供一个类内初始值（in-class initializer）
 创建对象时，类内初始值将用于初始化数据成员，没有初始值的成员将被默认初始化
 对类内初始值的限制，或者放在花括号里，或者放在等号右边，不能使用圆括号
 ```
@@ -767,7 +767,7 @@ struct Sales_data
 
 ##### **标量类型（Scalar types）**
 
-**Arithmetic types** (3.9.1)，
+- **Arithmetic types** (3.9.1)，
 **enumeration types**,
 **pointer types**,
 **pointer to member types** (3.9.2),
