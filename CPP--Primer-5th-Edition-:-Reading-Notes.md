@@ -622,6 +622,7 @@ for (auto row : v)
 
 ```
  constexpr int foo() { return 100; }
+
  enum E {
  E1 = 99,
  E2 = 99,  // Okay
@@ -674,16 +675,18 @@ extern "C" typedef void FC(int);
 void f2(FC *pfParm); // f2：C++链接属性；pfParm：C链接属性
 ```
 
-* **`auto`类型说明符**
+##### **`auto`类型说明符**
 
 - C++11引入了`auto`类型说明符
 
-- `auto`让编译器通过初始值来推断变量的类型，因此auto定义的变量必须有初始值
-`auto item = val1 + val2;`
-
+- `auto`让编译器通过初始值来推断变量的类型，因此`auto`定义的变量必须有初始值
+```
+auto item = val1 + val2;`
+```
 - auto也能在一条语句中声明多个变量
+```
 auto i = 0, *p = &i;
-
+```
 - 复合类型和auto
 编译器推断出来的auto类型有时候和初始值的类型并不完全一样
 
@@ -693,7 +696,7 @@ int i = 0, &r = i;
 auto a = r; // a is int
 ```
 
-auto一般会忽略掉顶层const，同时底层const则会保留下来
+auto一般会忽略掉top-level const，同时low-level const则会保留下来
 ```
 int i = 0;
 const int ci = i, &cr = ci;
@@ -704,47 +707,48 @@ auto e = &ci; // e is a pointer to const int
 ```
 
 如果希望推断出的auto类型是一个顶层const，需要明确指出：
+```
 const auto f = ci; // f is const int
+```
 
 可以将引用类型设为auto，顶层const不会被忽略，除此之外原来的初始化规则仍然适用，
 ```
-auto &g ＝ ci; // g is a reference to const int
-auto &h = 42; // error
-const auto &j = 42; // ok
+auto &g ＝ ci; // ok, g is a reference to const int
+auto &h = 42; // error, int& 不能绑定到整型常量
+const auto &j = 42; // ok, const int& 可以绑定到整型常量
 ```
 
-* `decltype`类型指示符
+##### `decltype`类型指示符
 
-- C++11引入了decltype，它的作用是选择并返回操作数的数据类型，
+- C++11 引入了`decltype`，它的作用是选择并返回操作数的数据类型，
 在此过程中，编译器分析表达式并得到它的类型，但并不实际计算表达式的值
 ```
 decltype(f()) sum = x;
 ```
 
 - decltype处理顶层const和引用的方式与auto不同，如果decltype使用的表达式是一个变量，
-则decltype返回该变量的类型（包括顶层const和引用在内）
+则decltype返回该变量的类型（包括顶层const 和 reference 在内）
 ```
 const int ci = 0, &cj = ci;
 decltype(ci) x = 0; // x is const int
 decltype(cj) y = x; // y is const int&
-decltype(cj) z;  // error, z is a reference
+decltype(cj) z;  // error, z is a reference, must be initialized
 ```
 
-引用从来都是作为其所指对象的同义词出现，只有在decltype处是一个例外
+- 引用从来都是作为其所指对象的同义词出现，只有在decltype处是一个例外
 
-如果decltype使用的表达式不是一个变量，则decltype返回表达式结果对应的类型
-
-有的表达式返回一个引用类型，因为该表达式的结果对象是左值
+- 如果decltype使用的表达式不是一个变量，则decltype返回表达式结果对应的类型
+  **有的表达式返回一个引用类型，因为该表达式的结果对象是左值**
 
 ```
 int i = 42, *p = &i, &r = i;
 decltype(r+0) b; // ok, b is int
-decltype(*p) c; // error, c is int& (l-value)
+decltype(*p) c; // error, 因为*p为左值, c is int& (l-value)
 ```
 
-delctype((variable))的结果永远是引用
+- delctype((variable))的结果永远是引用
 
-decltype(variable)的结果只有当variable本身就是一个引用时才是引用
+- decltype(variable)的结果只有当variable本身就是一个引用时才是引用
 
 * 自定义数据类型
 
