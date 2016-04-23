@@ -464,7 +464,7 @@ class list
 
 > * **When can I / should I use both, `const` and `constexpr` together?**
 
-> - 1. In object declarations. This is never necessary when both keywords refer to the same object to be declared. constexpr implies const.
+> - A. In object declarations. This is never necessary when both keywords refer to the same object to be declared. constexpr implies const.
 
 > `constexpr const int N = 5;`
 
