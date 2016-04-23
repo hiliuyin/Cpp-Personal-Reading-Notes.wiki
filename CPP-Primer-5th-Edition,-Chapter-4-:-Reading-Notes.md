@@ -127,7 +127,6 @@ double *dp = static_cast<double*>(p);
 const char *pc;
 char *p = const_cast<char*>(pc); // ok，但是通过p写值是undefined behavior
 ```
-
  + 只有const_cast能改变表达式的常量属性，使用其他形式的明明强制类型转换改变表达式的常量属性都将引发编译器错误
  + 同样，也不能用const_cast改变表达式的类型
 ```
