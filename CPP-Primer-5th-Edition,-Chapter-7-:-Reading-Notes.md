@@ -456,7 +456,7 @@ item.same_isbn(null_book); // error: string constructor is explicit
 item.same_isbn(cin);       // error: istream constructor is explicit
 ```
 - 通常而言，除非有明显的理由需要定义隐式转换，否则，单个实参可以调用的构造函数应该声明为explicit。
-- 当使用explicit关键字声明构造函数时，它只能以直接初始化的形式使用
+- 当使用 **`explicit`**关键字 声明 构造函数时，构造函数只能以直接初始化的形式使用
 ```
 Sales_data item1(null_book); // ok, 直接初始化
 Sales_data item2 = null_book; // error, 不能用于拷贝初始化
