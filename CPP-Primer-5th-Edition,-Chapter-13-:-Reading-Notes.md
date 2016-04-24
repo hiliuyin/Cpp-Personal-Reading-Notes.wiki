@@ -33,380 +33,215 @@ string nines = string(100, '9'); // 拷贝初始化
  + 用花括号列表初始化一个数组中的元素或一个聚合类中的成员
  + 某些类类型还会对它们所分配的对象使用拷贝初始化，例如初始化标准库容器或是调用insert或push成员，与之相反，用emplace则相反 
 
-拷贝初始化的限制
-
-如果我们使用的初始化值需要调用一个explicit的构造函数来进行类型转换
-
-那么只能使用直接初始化或者显式地调用explicit构造函数
-
+- 拷贝初始化的限制
+如果我们使用的初始化值需要调用一个explicit的构造函数来进行类型转换, 那么只能使用直接初始化或者显式地调用 explicit构造函数
+```
 vector<int> v1(10); // 直接初始化
-
 vector<int> v2 = 10; // error, 接受大小参数的构造函数是explicit的
-
 void f(vector<int>);
-
 f(10); // error
-
 f(vector<int>(10)); // ok, 显式地调用构造函数
 
- 
-
 class A
-
 {
-
 public:
-
     A() {}
-
     explicit A(const A&) {}
-
 };
-
- 
 
 A a1; // ok, default constructor
-
 A a2 = a1; // error, direct initialization, copy constructor is explicit
-
-A a3(a1); // ok, explicityly called copy constructor
-
+A a3(a1); // ok, explicitly called copy constructor
+```
  
-
-编译器可以绕过拷贝构造函数进行优化
-
+- 编译器可以绕过拷贝构造函数进行优化
 在拷贝初始化过程中，编译器可以（但不是必须）跳过拷贝/移动构造函数，直接创建对象
-
-string null_book = "9-999-99999-9"; // 1)
-
-string null_book("9-999-99999-9"); // 2) 编译器可能将1)转换为，直接略过拷贝/移动构造函数
-
 但是即使编译器略过了拷贝/移动构造函数，拷贝/移动构造函数必须是存在而且可以访问的（不能是private的）
+```
+string null_book = "9-999-99999-9"; // 1)
+string null_book("9-999-99999-9"); // 2) 编译器可能将1)转换为，直接略过拷贝/移动构造函数
+```
 
- 
-
-拷贝赋值运算符（Copy Assignment Operator）
-
-如果类未定义自己的拷贝赋值运算符，编译器会为它合成一个
-
-拷贝赋值运算符接受一个与其所在类相同类型的参数
-
+##### 拷贝赋值运算符（Copy Assignment Operator）
+- 如果类未定义自己的拷贝赋值运算符，编译器会为它合成一个
+- 拷贝赋值运算符接受一个与其所在类相同类型的参数
+```
 class Foo {
-
 public:
-
-Foo& operator=(const Foo&);
-
+    Foo& operator=(const Foo&);
 };
-
+```
  
+- 为了和内置类型的赋值保持一致，赋值运算符通常返回一个指向其左侧运算对象的引用
 
-为了和内置类型的赋值保持一致，赋值运算符通常返回一个指向其左侧运算对象的引用
+- 通常标准库要求保存在容器中的类型要有赋值运算符，且其返回值是左侧运算对象的引用
 
-通常标准库要求保存在容器中的类型要有赋值运算符，且其返回值是左侧运算对象的引用
+- 合成拷贝赋值运算符（synthesized copy-assignment operator）
+ + 将右侧运算对象的每个非static成员赋予左侧运算对象的对应成员, 这一工作是通过成员类型的拷贝赋值运算符来完成的
+ + 对于数组类型的成员，逐个赋值数组元素
 
+##### 析构函数（Destructor）
+- 析构函数执行与构造函数相反的操作
+ + 构造函数初始化对象的非static数据成员以及一些其他工作
+ + 析构函数释放对象使用的资源，并销毁对象的非static数据成员
+
+- 析构函数没有返回值，也没有参数，不能被重载
+- 在析构函数中，首先执行函数体，然后销毁成员, 成员按照初始化顺序的逆序销毁
+- 析构函数的析构部分是隐式的，成员销毁时发生什么完全依赖于成员的类型
+ + 销毁类类型的成员需要调用成员自己的析构函数
+ + 内置类型没有析构函数，因此销毁内置类型成员什么也不需要做
+
+- 无论何时一个对象被销毁，就会自动调用其析构函数
+ + 变量在离开其作用域时被销毁
+ + 当一个对象被销毁时，其成员被销毁
+ + 容器（无论是标准库容器还是数组）被销毁时，其元素被销毁
+ + 对于动态分配的对象，当对指向它的指针应用delete运算符时被销毁
+ + 对于临时对象，当创建它的表达式结束时被销毁
  
+- 合成析构函数（synthesized destructor）
+ + 当一个类未定义自己的析构函数时，编译器会为它定义一个合成析构函数
 
-合成拷贝赋值运算符（synthesized copy-assignment operator）
+##### 三/五法则
+- 如果一个类需要自定义析构函数，几乎可以肯定它也需要自定义拷贝赋值运算符和拷贝构造函数
+- 需要拷贝操作的类也需要赋值操作，反之亦然
 
-将右侧运算对象的每个非static成员赋予左侧运算对象的对应成员
-
-这一工作是通过成员类型的拷贝赋值运算符来完成的
-
-对于数组类型的成员，逐个赋值数组元素
-
- 
-
-析构函数（Destructor）
-
-析构函数执行与构造函数相反的操作
-
-构造函数初始化对象的非static数据成员以及一些其他工作
-
-析构函数释放对象使用的资源，并销毁对象的非static数据成员
-
- 
-
-析构函数没有返回值，也没有参数，不能被重载
-
- 
-
-在析构函数中，首先执行函数体，然后销毁成员
-
-成员按照初始化顺序的逆序销毁
-
- 
-
-析构函数的析构部分是隐式的，成员销毁时发生什么完全依赖于成员的类型
-
-销毁类类型的成员需要调用成员自己的析构函数，内置类型没有析构函数，因此销毁内置类型成员什么也不需要做
-
- 
-
-无论何时一个对象被销毁，就会自动调用其析构函数
-
-变量在离开其作用域时被销毁
-当一个对象被销毁时，其成员被销毁
-容器（无论是标准库容器还是数组）被销毁时，其元素被销毁
-对于动态分配的对象，当对指向它的指针应用delete运算符时被销毁
-对于临时对象，当创建它的表达式结束时被销毁
- 
-
-合成析构函数（synthesized destructor）
-
-当一个类未定义自己的析构函数时，编译器会为它定义一个合成析构函数
-
- 
-
-三/五法则
-
-如果一个类需要自定义析构函数，几乎可以肯定它也需要自定义拷贝赋值运算符和拷贝构造函数
-
- 
-
-需要拷贝操作的类也需要赋值操作，反之亦然
-
- 
-
-使用＝default
-
+##### 使用＝default
+```
 class Sales_data {
-
 public:
-
-Sales_data() = default; // inline
-
-Sales_data(const Sales_data&) = default; // inline
-
-Sales_data& operator=(const Sales_data &);
-
-~Sales_data() = default; // inline
-
+    Sales_data() = default; // inline
+    Sales_data(const Sales_data&) = default; // inline
+    Sales_data& operator=(const Sales_data &);
+    ~Sales_data() = default; // inline
 };
-
- 
 
 Sales_data& Sales_data::operator=(const Sales_data &) = default; // 非内联
-
+```
  
-
-阻止拷贝
-
-定义删除的函数（=delete）
-
-C++11允许将拷贝构造函数和拷贝赋值运算符定义为删除的函数（deleted function）
-
-删除的函数时这样一种函数，虽然我们声明了它们，但是不能以任何方式使用它们
-
-和=default不同，=delete必须出现在第一次声明的地方
-
+##### 阻止拷贝
+- 定义删除的函数（=delete）
+- C++11允许将拷贝构造函数和拷贝赋值运算符定义为删除的函数（deleted function）
+- 删除的函数时这样一种函数，虽然我们声明了它们，但是不能以任何方式使用它们
+- 和=default不同，=delete必须出现在第一次声明的地方
+```
 struct NoCopy {
-
-NoCopy() = default;
-
-NoCopy(const NoCopy&) = delete; // 阻止拷贝
-
-NoCopy& operator=(const NoCopy&) = delete; // 阻止赋值
-
+    NoCopy() = default;
+    NoCopy(const NoCopy&) = delete; // 阻止拷贝
+    NoCopy& operator=(const NoCopy&) = delete; // 阻止赋值
 };
-
+```
  
-
-对于析构函数已删除的类型，不能定义该类型的对象或者释放指向该类型动态分配对象的指针
-
+- 对于析构函数已删除的类型，不能定义该类型的对象或者释放指向该类型动态分配对象的指针
+```
 struct NoDtor {
-
-NoDtor() = default;
-
-~NoDtor() = delete;
-
+    NoDtor() = default;
+    ~NoDtor() = delete;
 };
 
 NoDtor nd; // error
-
 NoDtor *p = new NoDtor(); // ok
-
 delete p; // error
+```
 
- 
-
-private拷贝控制
-
+- private拷贝控制
 在C++11标准发布之前，类是通过将其拷贝构造函数和拷贝赋值运算符声明为private来阻止拷贝
-
 我们将这些拷贝控制成员声明为private的，并且不定义它们，声明但不定义一个成员函数是合法的
-
+```
 class PrivateCopy {
-
 public:
-
-PrivateCopy() = default;
-
-~PrivateCopy();
-
- 
-
+    PrivateCopy() = default;
+    ~PrivateCopy();
 private:
-
-PrivateCopy(const PrivateCopy&);
-
-PrivateCopy& operator=(const PrivateCopy&);
-
+    PrivateCopy(const PrivateCopy&);
+    PrivateCopy& operator=(const PrivateCopy&);
 };
-
+```
  
+##### 合成的拷贝控制成员可能是删除的
+- 本质上，当不可能拷贝，赋值或者销毁类的成员时，类的合成的拷贝控制成员就被定义为删除的
+- 对某些类来说，编译器将会把合成的拷贝控制成员定义为删除的函数
+ + 如果类的某个成员的析构函数是删除的或不可访问的，则类的合成析构函数被定义为删除的
+ + 如果类的某个成员的拷贝构造函数是删除的或不可访问的，则类的合成拷贝构造函数被定义为删除的
+ + 如果类的某个成员的析构函数是删除的或不可访问的，则类的合成拷贝构造函数被定义为删除的
+ + 如果类的某个成员的拷贝赋值运算符是删除的或不可访问的，或是类有一个const的或引用成员，则类的合成拷贝赋值运算符被定义为删除的
+ + 如果类的某个成员的析构函数是删除的或不可访问的，或是类有一个引用成员，它没有类内初始化值，或是类有一个const成员，它没有类内初始化值且其类型未显式地定义默认构造函数，则该类的默认构造函数被定义为删除的
 
-合成的拷贝控制成员可能是删除的
-
-本质上，当不可能拷贝，赋值或者销毁类的成员时，类的合成的拷贝控制成员就被定义为删除的
-
-对某些类来说，编译器将会把合成的拷贝控制成员定义为删除的函数
-
-如果类的某个成员的析构函数是删除的或不可访问的，则类的合成析构函数被定义为删除的
-如果类的某个成员的拷贝构造函数是删除的或不可访问的，则类的合成拷贝构造函数被定义为删除的
-如果类的某个成员的析构函数是删除的或不可访问的，则类的合成拷贝构造函数被定义为删除的
-
-如果类的某个成员的拷贝赋值运算符是删除的或不可访问的，或是类有一个const的或引用成员，则类的合成拷贝赋值运算符被定义为删除的
-如果类的某个成员的析构函数是删除的或不可访问的，或是类有一个引用成员，它没有类内初始化值，或是类有一个const成员，它没有类内初始化值且其类型未显式地定义默认构造函数，则该类的默认构造函数被定义为删除的
- 
-
-行为像值的类
-
+##### 行为像值的类
+```
 class HasPtr
-
 {
-
 public:
-
     HasPtr(const string &s = string()) :
-
         ps(new string(s)), i(0) {}
 
- 
-
     HasPtr(const HasPtr &p) :
-
         ps(new string(*p.ps)), i(p.i) {}
-
- 
 
     ~HasPtr() { delete ps; }
 
- 
-
     HasPtr& operator=(const HasPtr &rhs) // 异常安全，可以处理自赋值情况
-
     {
-
         auto newp = new string(*rhs.ps);
-
         delete ps;
-
         ps = newp;
-
         i = rhs.i;
-
         return *this;
-
     }
 
- 
-
 private:
-
     std::string *ps;
-
     int i;
-
 };
+```
 
- 
-
-行为像指针的类
-
+##### 行为像指针的类
+```
 class HasPtr
-
 {
-
 public:
-
     HasPtr(const string &s = string()) :
-
         ps(new string(s)), i(0), use(new size_t(1)) {}
 
-   
-
     HasPtr(const HasPtr &p) :
-
         ps(p.ps), i(p.i), use(p.use) { ++*use; }
 
-   
-
     HasPtr& operator=(const HasPtr &rhs)
-
     {
-
         ++*rhs.use;
-
         if (--*use == 0)
-
         {
-
             delete ps;
-
             delete use;
-
         }
-
         ps = rhs.ps;
-
         i = rhs.i;
-
         use = rhs.use;
 
         return *this;
-
     }
-
-   
 
     ~HasPtr()
-
     {
-
         if (--*use == 0)
-
         {
-
             delete ps;
-
             delete use;
-
         }
-
     }
 
-   
-
 private:
-
     string *ps;
-
     int i;
-
     size_t *use;
-
 };
+```
 
- 
-
-对象移动
+##### 对象移动
 
 C++11一个最主要的特性是可以移动而非拷贝对象的能力。
 
 在某些情况下，对象拷贝后就立即被销毁了。在这些情况下，移动而非拷贝对象会大幅提升性能。
 
- 
 
 右值引用
 
