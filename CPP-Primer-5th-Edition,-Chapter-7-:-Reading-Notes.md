@@ -357,504 +357,293 @@ struct Sales_data
 Sales_data s; // error, ambigious
 ```
 
-合成的默认构造函数（Synthesized Default Constructor）
-
-如果我们的类没有显式地定义构造函数，那么编译器会隐式地定义一个默认构造函数。
+##### 合成的默认构造函数（Synthesized Default Constructor）
+- 如果我们的类没有显式地定义构造函数，那么编译器会隐式地定义一个默认构造函数。
 编译器创建的构造函数称为合成的默认构造函数（synthesized default constructor）
-
-它按照如下规则初始化类的数据成员：
-
-如果存在类内初始值，用它来初始化数据成员
-否则，默认初始化该数据成员
- 
-
-只有当类没有声明任何构造函数时，编译器才会自动地生成默认构造函数
-
- 
-
-定义在块中的内置类型和复合类型（数组和指针）的对象被默认初始化时，它们的值是未定义的
-
+- 它按照如下规则初始化类的数据成员：
+ + 如果存在类内初始值，用它来初始化数据成员
+ + 否则，默认初始化该数据成员
+- 只有当类没有声明任何构造函数时，编译器才会自动地生成默认构造函数
+- 定义在块中的内置类型和复合类型（数组和指针）的对象被默认初始化时，它们的值是未定义的
 因此如果类包含有内置类型或复合类型的数据成员，则只有当这些成员全都被赋予了类内的初始值时，这个类才适合于使用合成的默认构造函数
-
- 
-
-有的时候编译器不能为某些类合成默认构造函数，例如，如果类中某个数据成员的类型没有默认构造函数，那么编译器将无法初始化该成员
-
- 
-
-C++11中，如果我们需要默认的行为，可以通过在参数列表后面加上=default来要求编译器生成构造函数
-
-如果=default在类内部，则默认构造函数是内联的；如果在类外部，则默认情况下不是内联的
-
+- 有的时候编译器不能为某些类合成默认构造函数，例如，如果类中某个数据成员的类型没有默认构造函数，那么编译器将无法初始化该成员
+- C++11中，如果我们需要默认的行为，可以通过在参数列表后面加上=default来要求编译器生成构造函数
+- 如果 =default 在类内部，则默认构造函数是内联的；如果在类外部，则默认情况下不是内联的
+```
 struct Sales_data {
-
-Sales_data() = default;
-
-Sales_data(const std::string &s) : bookNo(s) {}
-
-...
-
+    Sales_data() = default;
+    Sales_data(const std::string &s) : bookNo(s) {}
 };
-
-或
-
+```
+```
 struct Sales_data
-
 {
-
-Sales_data();
-
+    Sales_data();
 };
-
 Sales_data::Sales_data() = default;
+```
 
- 
-
-构造函数初始值列表（constructor initialize list）
-
-通常情况下，构造函数使用类内初始值不失为一个好的选择
-
-当某个数据成员没有被构造函数初始值列表显式地初始化，它将以与合成默认构造函数相同的方式隐式初始化
-
+##### 构造函数初始值列表（constructor initialize list）
+- 通常情况下，构造函数使用类内初始值不失为一个好的选择
+- 当某个数据成员没有被构造函数初始值列表显式地初始化，它将以与合成默认构造函数相同的方式隐式初始化
+```
 Sales_data(const std::string &s, unsigned n, double p) :
+    bookNo(s), units_sold(n), revenue(p*n) {}
+```
 
-bookNo(s), units_sold(n), revenue(p*n) {}
-
- 
-
-如果数据成员是const，引用或属于某种没有提供默认构造函数的类类型的时候，必须通过构造函数初始值列表为这些数据成员提供初值
-
+- 如果数据成员是const，引用或属于某种没有提供默认构造函数的类类型的时候，必须通过构造函数初始值列表为这些数据成员提供初值
+```
 class ConstRef {
-
 public:
-
-ConstRef(int ii);
-
+    ConstRef(int ii);
 private:
-
-int i;
-
-const int ci;
-
-int &ri;
-
+    int i;
+    const int ci;
+    int &ri;
 };
-
 ConstRef::ConstRef(int ii)
-
 {
-
-i = ii;
-
-ci = ii; // error, 未初始化
-
-ri = i; // error, 未初始化
-
+    i = ii;
+    ci = ii; // error, 未初始化
+    ri = i; // error, 未初始化
 }
 
- 
-
 ConstRef::ConstRef(int ii) : ci(ii), ri(i) {} // ok
+```
+- 构造函数初始值列表只用于初始化数据成员的值，而不限定初始化的具体执行顺序
+- 数据成员的初始化顺序与它们在类定义中的出现顺序一致
 
- 
-
-构造函数初始值列表只用于初始化数据成员的值，而不限定初始化的具体执行顺序
-
-数据成员的初始化顺序与它们在类定义中的出现顺序一致
-
- 
-
-委托构造函数（Delegating Constructor）
-
-一个类的委托构造函数使用它所属类的其它构造函数执行他自己的初始化过程，或者说他把它自己的一些（或者全部）职责委托给了其它构造函数
-
-当一个构造函数委托给另一个构造函数时，受委托的构造函数的初始值列表和函数体被依次执行，最后才会执行委托者的函数体
-
+##### 委托构造函数（Delegating Constructor）
+- 一个类的委托构造函数使用它所属类的其它构造函数执行他自己的初始化过程，或者说他把它自己的一些（或者全部）职责委托给了其它构造函数
+- 当一个构造函数委托给另一个构造函数时，受委托的构造函数的初始值列表和函数体被依次执行，最后才会执行委托者的函数体
+```
 class Sales_data {
-
 public:
+    Sales_data(std::string s, unsigned cnt, double price) : 
+        bookNo(s), units_sold(cnt), revenue(cnt*price) {}
 
-Sales_data(std::string s, unsigned cnt, double price) :
-
-bookNo(s), units_sold(cnt), revenue(cnt*price) {}
-
- 
-
-// delegating constructor
-
-Sales_data() : Sales_data("", 0, 0) {}
-
-Sales_data(std::string s) : Sales_data(s, 0, 0) {}
-
-Sales_data(std::istream &is) : Sales_data() { ... }
-
+    // delegating constructor
+    Sales_data() : Sales_data("", 0, 0) {}
+    Sales_data(std::string s) : Sales_data(s, 0, 0) {}
+    Sales_data(std::istream &is) : Sales_data() { ... }
 };
-
+```
  
-
-隐式的类类型转换
-
-可以用单个实参调用的构造函数实际定义了从构造函数的参数类型转换为此类类型的隐式转换机制
-
-我们称这种构造函数为转换构造函数（converting constructor）
-
+##### 隐式的类类型转换
+- 可以用单个实参调用的构造函数实际定义了从构造函数的参数类型转换为此类类型的隐式转换机制, 我们称这种构造函数为转换构造函数（converting constructor）
+```
 class Sales_item {
-
 public:
-
-// default argument for book is the empty string
-
-Sales_item(const std::string &book = "") : isbn(book), units_sold(0), revenue(0.0) { }
-
-Sales_item(std::istream &is);
-
+    // default argument for book is the empty string
+    Sales_item(const std::string &book = "") : isbn(book), units_sold(0), revenue(0.0) { }
+    Sales_item(std::istream &is);
 };
-
 string null_book = "9-999-99999-9";
-
 item.same_isbn(null_book); // ok
-
 item.same_isbn(cin);       // ok
+```
 
- 
-
-只允许一步类类型转换，编译器只会自动地执行一步类型转换
-
- 
-
-可以通过将构造函数声明为explicit，来抑制由构造函数定义的隐式转换
-
-explicit关键字只能出现在类内的构造函数声明处
-
+- 只允许一步类类型转换，编译器只会自动地执行一步类型转换
+- 可以通过将构造函数声明为explicit，来抑制由构造函数定义的隐式转换, explicit关键字只能出现在类内的构造函数声明处
+```
 class Sales_item {
-
 public:
-
-// default argument for book is the empty string
-
-explicit Sales_item(const std::string &book = "") : isbn(book), units_sold(0), revenue(0.0) { }
-
-explicit Sales_item(std::istream &is);
-
+    // default argument for book is the empty string
+    explicit Sales_item(const std::string &book = "") : isbn(book), units_sold(0), revenue(0.0) { }
+    explicit Sales_item(std::istream &is);
 };
-
 item.same_isbn(null_book); // error: string constructor is explicit
-
 item.same_isbn(cin);       // error: istream constructor is explicit
-
- 
-
-通常而言，除非有明显的理由需要定义隐式转换，否则，单个实参可以调用的构造函数应该声明为explicit。
-
- 
-
-当使用explicit关键字声明构造函数时，它只能以直接初始化的形式使用
-
+```
+- 通常而言，除非有明显的理由需要定义隐式转换，否则，单个实参可以调用的构造函数应该声明为explicit。
+- 当使用explicit关键字声明构造函数时，它只能以直接初始化的形式使用
+```
 Sales_data item1(null_book); // ok, 直接初始化
-
 Sales_data item2 = null_book; // error, 不能用于拷贝初始化
+```
 
- 
-
-尽管编译器不会将explicit构造函数用于隐式转换过程，但我们可以使用这样的构造函数显式地进行强制转换
-
+- 尽管编译器不会将explicit构造函数用于隐式转换过程，但我们可以使用这样的构造函数显式地进行强制转换
+```
 item.combine(Sales_data(null_book)); // ok
-
 item.combine(static_cast<Sales_data>(cin)); // ok
-
+```
  
-
-标准库中含有显式构造函数的类
-
-接受一个单参数const char*的string构造函数不是explicit的
-
+##### 标准库中含有显式构造函数的类
+- 接受一个单参数const char*的string构造函数不是explicit的
+```
 string str = "hello world"; // ok, copy initialization
-
 string str("hello world"); // ok, direct initialization
+```
 
-接受一个容量参数的vector构造函数是explicit的
-
+- 接受一个容量参数的vector构造函数是explicit的
+```
 vector<int> v(n); // ok, direct initialization
-
 vector<int> v = n; // error, explicit constructor
-
+```
  
-
-聚合类（Aggregate class）
-
-聚合类使得用户可以直接访问其成员，并且具有特殊的初始化语法
-
-当一个类满足如下条件时，我们说它是聚合的
-
-所有成员都是public的
-没有定义任何构造函数
-没有类内初始值
-没有基类，也没有virtual函数
-和初始化数组元素的规则一样，如果初始化列表中的元素个数少于类的数据成员个数，则靠后的成员被值初始化
-
+##### 聚合类（Aggregate class）
+- 聚合类使得用户可以直接访问其成员，并且具有特殊的初始化语法
+- 当一个类满足如下条件时，我们说它是聚合的
+ + 所有成员都是public的
+ + 没有定义任何构造函数
+ + 没有类内初始值
+ + 没有基类，也没有virtual函数
+- 和初始化数组元素的规则一样，如果初始化列表中的元素个数少于类的数据成员个数，则靠后的成员被值初始化
+```
 struct Data {
-
-int ival;
-
-string s;
-
+    int ival;
+    string s;
 };
-
 Data val1 = {0, "Anna"};
+```
 
-
- 
-
-类的静态成员
-
-类的static成员的名字位于类域中
-
+##### 类的静态成员
+- 类的static成员的名字位于类域中
+```
 int foo(); // 全局域
-
 class A
-
 {
-
-static int foo(); // 类域
-
+    static int foo(); // 类域
 };
+```
+- 类的static成员可以是public的或private的
 
- 
-
-类的static成员可以是public的或private的
-
- 
-
-类的static成员可以通过类的对象，引用或指针访问，也可以用类名加上限定修饰符（::）访问
-
+- 类的static成员可以通过类的对象，引用或指针访问，也可以用类名加上限定修饰符（::）访问
+```
 class A
-
 {
-
-static int foo();
-
+    static int foo();
 };
 
 A::foo();
-
 A a;
-
 A &aa = a;
-
 A *pa = &a;
-
 a.foo();
-
 aa.foo();
-
 pa->foo();
-
+```
  
-
-类的static成员独立于类的所有实例，类的static成员是类的一部分，但不是类对象的组成部分。
-
+- 类的static成员独立于类的所有实例，类的static成员是类的一部分，但不是类对象的组成部分。
+```
 class A
-
 {
-
-static int x; // sizeof(A) = 1
-
+   static int x; // sizeof(A) = 1
 };
-
 int A::x = 10;
 
- 
-
 class B
-
 {
-
-int x; // sizeof(B) = 4
-
+    int x; // sizeof(B) = 4
 };
+```
 
- 
-
-static成员函数没有this指针
-
-指向static成员函数的指针和普通指针一样。
-
+- static成员函数没有this指针
+- 指向static成员函数的指针和普通指针一样。
+```
 class A
-
 {
-
-static int foo();
-
+    static int foo();
 };
-
 int (*pf)() = &A::foo;
-
+```
  
-
-static成员函数只能访问静态数据成员，因为static成员函数没有this指针，所以无法区分类的对象。
-
- 
-
-static成员函数不能被声明为const和volatile
-
+- static成员函数只能访问静态数据成员，因为static成员函数没有this指针，所以无法区分类的对象。
+- static成员函数不能被声明为const和volatile
 在语义上，const成员函数不会修改类的对象，类的对象是通过this指针加以区分，而static成员函数并没有this指针。
 
- 
-
-static成员函数不能被声明为virtual
-
- 
-
-static只可出现在类体内，而不能出现在类体外的函数定义处
-
+- static成员函数不能被声明为virtual
+- static只可出现在类体内，而不能出现在类体外的函数定义处
+```
 class A {
-
-static int foo(int);
-
+    static int foo(int);
 };
-
 int A::foo(int) {} // 不需要static
-
+```
  
-
-static数据成员不是通过构造函数初始化的，而是在类定义的时候初始化
-
- 
-
-static数据成员必须在类体外定义：
-
+- static数据成员不是通过构造函数初始化的，而是在类定义的时候初始化
+- static数据成员必须在类体外定义：
+```
 class A {
-
-static int x_;   // 声明
-
+   static int x_;   // 声明
 };
-
 int A::x_ = 100;  // 定义+初始化
+```
 
- 
+- ODR（One Definition Rule）要求static数据成员的定义不应该放在头文件中
 
-ODR（One Definition Rule）要求static数据成员的定义不应该放在头文件中
-
- 
-
-static数据成员的类型可以是不完全类型
-
+- static数据成员的类型可以是不完全类型
+```
 class A {
-
-static A a; // ok
-
-A* a; // ok
-
-A& a; // ok
-
-A a; // error
-
+    static A a; // ok
+    A* a; // ok
+    A& a; // ok
+    A a; // error
 };
-
+```
  
-
-static数据成员可以作为类成员函数的缺省实参。
-
+- static数据成员可以作为类成员函数的缺省实参。
+```
 class Screen {
-
 public:
-
-Screen& clear(char = bkground);
-
+    Screen& clear(char = bkground);
 private:
-
-static const char bkground = '#';
-
+    static const char bkground = '#';
 };
-
+```
  
-
-通常情况下，类的static成员不应该在类的内部初始化。
-
-然而，我们可以为static成员提供const类型的类内初始值，不过要求static成员必须是字面值常量类型的constexpr，初始值必须是常量表达式
-
+- 通常情况下，类的static成员不应该在类的内部初始化。
+- 然而，我们可以为static成员提供const类型的类内初始值，不过要求static成员必须是字面值常量类型的constexpr，初始值必须是常量表达式
+```
 class Account {
-
 public:
-
-static double rate() { return interestRate; }
-
-static void rate(double);
-
+    static double rate() { return interestRate; }
+    static void rate(double);
 private:
-
-static const int period = 30; // ok，等价于static constexpr int period = 30;
-
-double daily_tbl[period]; // ok, period is constant expression
-
+    static const int period = 30; // ok，等价于static constexpr int period = 30;
+    double daily_tbl[period]; // ok, period is constant expression
 };
-
- 
 
 struct A
-
 {
-
      static constexpr double a_ = 1.00; // ok
-
 };
-
- 
-
-const的static成员在类体内初始化时，仍然需要类体外的定义（无须指定初始化值）。
-
+```
+- const的static成员在类体内初始化时，仍然需要类体外的定义（无须指定初始化值）。
+```
 constexpr int Account::period; // ok, definition
-
- 
+```
 
 指向类的非static成员的指针
-
+```
 class Screen {
-
 public:
-
-typedef std::string::size_type index;
-
-char get() const; // char (Screen::*)() const
-
-char get(index ht, index wd) const;  // char (Screen::*)(index, index) const
-
+    typedef std::string::size_type index;
+    char get() const; // char (Screen::*)() const
+    char get(index ht, index wd) const;  // char (Screen::*)(index, index) const
 private:
-
-std::string contents;   // 指向Screen类中的std::string类型的指针类型为：std::string Screen::*
-
-index cursor;
-
-index height, width;
-
+    std::string contents;   // 指向Screen类中的std::string类型的指针类型为：std::string Screen::*
+    index cursor;
+    index height, width;
 };
-
 std::string Screen::*ps = &Screen::contents;  // 和普通指针类型相比增加了类类型
-
+```
  
-
-引用指向类的非static数据成员的指针需要通过类的对象
-
+- 引用指向类的非static数据成员的指针需要通过类的对象
+```
 Screen screen, *pscreen;
-
 screen.*ps;
-
 pscreen->*ps;
-
- 
-
-除了普通函数指针要求的参数表类型和返回类型外（const和volatile限定符也需匹配），还需显式地加上对应的类类型
-
+```
+- 除了普通函数指针要求的参数表类型和返回类型外（const和volatile限定符也需匹配），还需显式地加上对应的类类型
+```
 char (Screen::*pf)() const = &Screen::get;
+```
 
- 
-
-引用指向类的非static成员函数的指针需要通过类的对象
-
+- 引用指向类的非static成员函数的指针需要通过类的对象
+```
 Screen screen, *pscreen;
-
 (screen.*pf)();
-
 (pscreen->*pf)();
-
+```
   
