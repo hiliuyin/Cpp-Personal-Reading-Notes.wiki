@@ -194,7 +194,7 @@ private:
 };
 ```
 
-－ 该类的另一种实现，使用了copy & swap
+- 该类的另一种实现，使用了copy & swap
 ```
 class HasPtr
 {
