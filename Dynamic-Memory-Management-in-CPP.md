@@ -22,8 +22,8 @@ string *ps = static_cast(memory);    // ps指针指向新的对象
 - 很多C++程序员会这样写代码, 这样的代码相信在很多源码中都能够找到，写这个代码的程序员想当然的使用new operator。
 ```
 void foo() {
-    string * ps = new string;  // 如果分配失败，会抛出std::bad_alloc异常
-    if (ps == NULL)   // error
+    string *ps = new string;  // 如果分配失败，会抛出std::bad_alloc异常
+    if (ps == nullptr)   // error
         return;
 }
 上述代码中，如果ps分配失败的话，有两种可能:
@@ -32,10 +32,10 @@ void foo() {
 曾经错误的以为，上述代码修改成如下就能正常工作：
 ```
 void foo() {
-    string * ps = new (std::nothrow) string; 
+    string *ps = new (std::nothrow) string; 
     // nothrow版本的operator new被调用，只能保证operator new不会抛出异常
     // 但是无法保证在ctor被调用期间不抛出异常
-    if (ps == NULL)  // error, 这个判断是没有任何意义的
+    if (ps == nullptr)  // error, 这个判断是没有任何意义的
         return;
 }
 ```
@@ -49,24 +49,25 @@ void foo() {
  + `void* operator new(std::size_t size, void* ptr) throw();`             <3>  placement new，不抛出异常
 ```
 try {
-    void* rawMemory = operator new(sizeof(string));    // 调用<1>, 失败则抛出异常
+    void* rawMemory = operator new(sizeof(string)); // 调用<1>, 失败则抛出异常
 }
 catch (std::bad_alloc &) {
-    ......
+    // do something
 }
 ```
 
 ```
-void* rawMemory = operator new(sizeof(T), std::nothrow);    // 调用<2>
+void* rawMemory = operator new(sizeof(T), std::nothrow); // 调用<2>
 if (rawMemory == NULL)        // 失败则返回NULL
-     std::cerr << "Unable to satisfy request for memory\n" << std::endl;
+    std::cerr << "Unable to satisfy request for memory\n" << std::endl;
 ```
-operator new函数的返回值类型为void*，参数std::size_t用于确定分配多少内存。
-我们可以重载operator new函数，但是第一个参数类型必须是std::size_t。
-operator new函数和C中的malloc函数一样，只是负责分配内存，而对构造函数一无所知。
+- operator new函数的返回值类型为void*，参数std::size_t用于确定分配多少内存。
+- 我们可以重载operator new函数，但是第一个参数类型必须是std::size_t。
+- operator new函数和C中的malloc函数一样，只是负责分配内存，而对构造函数一无所知。
 
-new表达式中紧跟着new的括号内的实参将传递给operator new函数size_t后面的形参
-new表达式中括号后的类型的sizeof运算的结果作为实参传递给operator new函数的size_t形参
+- new表达式中紧跟着new的括号内的实参将传递给operator new函数size_t后面的形参
+- new表达式中括号后的类型的sizeof运算的结果作为实参传递给operator new函数的size_t形参
+` string *ps = new (std::nothrow) string; `
 
 ##### placement new 
 <3>是一个特殊的operator new函数，被称为placement new。 
@@ -80,7 +81,6 @@ placement new函数通常定义很简单，经典的定义就是返回一个地�
 class T {
 public:
     static void* operator new(std::size_t, void* location) { return location; }
-    .............
 };
 
 T* buildTInBuffer(void* buffer) {
@@ -88,8 +88,7 @@ T* buildTInBuffer(void* buffer) {
 }
 void foo() {
     void * pb = malloc( sizeof(T) );  // 分配raw内存                  
-    T * pt = buildTInBuffer(pb);       // 调用placement new函数
-    .................
+    T * pt = buildTInBuffer(pb);      // 调用placement new函数
 }
 ```
    
@@ -104,6 +103,7 @@ public:
 };
 T* p = new (std::cerr) T;
 ```
+
 如果在调用ctor的时候抛出异常，那么如何将已经分配好的内存释放掉呢？
 运行期系统会寻找参数类型和个数都与operator new相同的operator delete
 因此，对应的operator delete函数如下：
@@ -112,86 +112,87 @@ T* p = new (std::cerr) T;
 
 placement delete只有在对应的placement new调用而触发的构造函数抛出异常的时候被调用;
 正常情况下，delete运算符只会调用通用的operator delete
-
-     [Example 1：
-     class A;
-     char* buf = new char[sizeof(A)];  // new operator
+```
+class A;
+char* buf = new char[sizeof(A)];  // new operator
              ......
-     A* pa = new (buf) A;    // placement new
+A* pa = new (buf) A;    // placement new
              ......
-     delete[] buf; // 注意delete的是buf
-    
-     Example 2:
-     struct T {
-         // static void operator delete(void* p) {}   (1)
-         static void* operator new(size_t n, void* addr) { printf("placement new\n"); return addr; } 
-         static void operator delete(void* p, void* addr) { printf("placement delete\n"); }
-     };
+delete[] buf; // 注意delete的是buf
+```    
 
-     int main()
-     {
-         int x;
-         T* pt = new(&x) T;  // ok, 调用placement new
+```
+struct T {
+    // static void operator delete(void* p) {}   (1)
+    static void* operator new(size_t n, void* addr) { printf("placement new\n"); return addr; } 
+    static void operator delete(void* p, void* addr) { printf("placement delete\n"); }
+};
 
-         delete pt;   // error, 因为T中的placement delete会hide全局的operator delete，因此编译器找不到对应的operator delete
+int main()
+{
+    int x;
+    T* pt = new (&x) T;  // ok, 调用placement new
+    delete pt;   // error, 因为T中的placement delete会hide全局的operator delete，因此编译器找不到对应的operator delete
+    pt->~T();   // ok, 显式的调用析构函数
+    T::operator delete(pt, &x);  // ok, 显式的调用placement delete
 
-         pt->~T();   // ok, 显式的调用析构函数
-         T::operator delete(pt, &x);  // ok, 显式的调用placement delete
-
-         return 0;
-     }
+    return 0;
+}
+```
 
 ##### 关于 new operator 和 operator new 之间区别的总结:
 - 你想在堆上建立一个对象，应该用new操作符, 它既分配内存又为对象调用构造函数。
- + 如果你仅仅想分配内存，就应该调用operator new函数；它不会调用构造函数。
- + 如果你想定制自己的在堆对象被建立时的内存分配过程，你应该写你自己的operator new函数，然后使用new操作符，new操作符会调用你定制的operator new。      
- + 如果你想在一块已经获得指针的内存里建立一个对象，应该用placement new。
+- 如果你仅仅想分配内存，就应该调用operator new函数；它不会调用构造函数。
+- 如果你想定制自己的在堆对象被建立时的内存分配过程，你应该写你自己的operator new函数，然后使用new操作符，new操作符会调用你定制的operator new。
+- 如果你想在一块已经获得指针的内存里建立一个对象，应该用placement new。
 
 ##### new_handler:
-    当operator new无法满足需求时，它会在抛出异常或者返回0之前先调用一个client专属的错误处理函数，此函数即为 new_handler。
-     C++并不支持class专属的new_handler，所以我们需要让每个class提供自己的set_new_handler和operator new。
-    在<new>中，C++标准在std命名空间中有如下声明：
-     namespace std
-     {
-          typedef void (*new_handler)();   // If you write your own error handler to be called by @c new, it must be of this type.
-          new_handler set_new_handler(new_handler) throw();  // Takes a replacement handler as the argument, returns the previous handler.
-     }
-     [Example:
-        void noMoreMemory() {
-            std::cerr << "No more memory to be allocated" << std::endl;
-        }
+当operator new无法满足需求时，它会在抛出异常或者返回0之前先调用一个client专属的错误处理函数，此函数即为 new_handler。
+C++并不支持class专属的new_handler，所以我们需要让每个class提供自己的set_new_handler和operator new。
+在`<new>`中，C++标准在std命名空间中有如下声明：
+```
+namespace std
+{
+    typedef void (*new_handler)();
+        // If you write your own error handler to be called by @c new, it must be of this type.
+    new_handler set_new_handler(new_handler) throw(); 
+        // Takes a replacement handler as the argument, returns the previous handler.
+}
+```
+```
+void noMoreMemory() {
+   std::cerr << "No more memory to be allocated" << std::endl;
+}
+void foo() {
+    std::set_new_handler( noMoreMemory );
+    int *p = new int[100000000];
+}
+```
 
-        void foo() {
-            std::set_new_handler( noMoreMemory );
-            int * p = new int[100000000];
-            .................
-        }
-       END of Example]
+- 当operator new函数无法满足内存需求时，如果new_handler不是NULL，那么它会反复的调用new_handler，直至有足够的内存可以分配为止。
+因此，new_handler应该完成以下的事情之一:
+ + 让更多的内存可用，例如可以事先预留好一块内存，在new_handler被调用时释放这块内存
+ + 安装一个不同的new_handler
+ + 卸载new_handler
+ + 抛出一个型别为std::bad_alloc或其派生型别的exception
+ + 直接调用abort()或者exit()
 
-     当operator new函数无法满足内存需求时，如果new_handler不是NULL，那么它会反复的调用new_handler，直至有足够的内存可以分配为止。
-     因此，new_handler应该完成以下的事情之一:
-          * 让更多的内存可用，例如可以事先预留好一块内存，在new_handler被调用时释放这块内存
-          * 安装一个不同的new_handler
-          * 卸载new_handler
-          * 抛出一个型别为std::bad_alloc或其派生型别的exception
-          * 直接调用abort()或者exit()
-
-     new_handler set_new_handler(new_handler p) throw(); 的返回值是之前的new_handler函数指针。
+`new_handler set_new_handler(new_handler p) throw();` 的返回值是之前的new_handler函数指针。
 
 ##### 一种基于RAII手法的new_handler资源的实现：
-     class NewHandlerHolder : private Noncopyable
-     {
-     public:
-          NewHandlerHolder(std::new_handler p) : current_handler_(p) {}
-          ~NewHandlerHolder() { ::set_new_handler(current_handler_); }
-
-     private:
-          std::new_handler current_handler_;
-     };
-     template <typename T>
-     class NewHandlerSupport
-     {
-     public:
+```
+class NewHandlerHolder : private Noncopyable
+{
+public:
+    NewHandlerHolder(std::new_handler p) : current_handler_(p) {}
+    ~NewHandlerHolder() { ::set_new_handler(current_handler_); }
+private:
+    std::new_handler current_handler_;
+};
+template <typename T>
+class NewHandlerSupport
+{
+public:
           static std::new_handler set_new_handler(std::new_handler p);
           static void* operator new(std::size_t size) throw();
 
@@ -214,14 +215,17 @@ placement delete只有在对应的placement new调用而触发的构造函数抛
           NewHandlerHolder nh(std::set_new_handler(current_handler_));
           return ::operator new(size);
      }
+```
 
-* C++标准中对operator new 和 operator delete的规定:
-   * 即使用户要求的是0大小的内存，operator new也应该传回的一个合法指针；
-      如果分配失败，operator new会反复尝试配置内存，并且在每次失败后去调用new_handler函数，
-      只有当new_handler为NULL时，operator new才会抛出异常或者返回NULL。
-   * 使用operator delete去删除一个NULL指针是安全的。
-        if(p != NULL)  // 没必要
-            delete p;
+- C++标准中对operator new 和 operator delete的规定:
+ + 即使用户要求的是0大小的内存，operator new也应该传回的一个合法指针；
+ + 如果分配失败，operator new会反复尝试配置内存，并且在每次失败后去调用new_handler函数，
+ + 只有当new_handler为NULL时，operator new才会抛出异常或者返回NULL。
+ + 使用operator delete去删除一个NULL指针是安全的。
+```
+    if(p != NULL)  // 没必要
+        delete p;
+```
 
 #### 内存释放
  * delete operator(delete操作符)  C++03 12.5 free store
@@ -240,7 +244,7 @@ placement delete只有在对应的placement new调用而触发的构造函数抛
 
 * 如果被删除的对象的基类中遗漏了virtual destructor，那么operator delete将无法正确运行。 Undefined behavior
 
-【创建数组对象】
+####创建数组对象
     在<new>头文件中，标准C++中规定的operator new[]的三种重载形式:
       void* operator new[](std::size_t size) throw(std::bad_alloc);
       void* operator new[](std::size_t size, const std::nothrow_t&) throw();
