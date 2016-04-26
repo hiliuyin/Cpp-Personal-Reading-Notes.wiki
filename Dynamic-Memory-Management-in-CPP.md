@@ -26,6 +26,7 @@ void foo() {
     if (ps == nullptr)   // error
         return;
 }
+```
 上述代码中，如果ps分配失败的话，有两种可能:
 如果new_handler（后面会讲到）为NULL的话，它会抛出std::bad_alloc异常，而并不会返回NULL;
 如果new_handler不为NULL的话，new_handler会被反复的调用，直到它完成了它的任务（后面会讲到）。
