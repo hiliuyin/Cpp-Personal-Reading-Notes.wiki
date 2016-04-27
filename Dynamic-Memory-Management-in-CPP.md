@@ -45,9 +45,9 @@ void foo() {
 
 ##### operator new (函数)
 - 在<new>头文件中，标准C++中定义了operator new的三种重载形式:
- + `void* operator new(std::size_t size) throw(std::bad_alloc); `         <1> 失败的话，会抛出std::bad_alloc异常
- + `void* operator new(std::size_t size, const std::nothrow_t&) throw();` <2>  失败的话，不抛出异常，而是直接返回NULL
- + `void* operator new(std::size_t size, void* ptr) throw();`             <3>  placement new，不抛出异常
+ 1. `void* operator new(std::size_t size) throw(std::bad_alloc); ` 失败的话，会抛出std::bad_alloc异常
+ 2. `void* operator new(std::size_t size, const std::nothrow_t&) throw();` 失败的话，不抛出异常，而是直接返回NULL
+ 3. `void* operator new(std::size_t size, void* ptr) throw();` **placement new**, 不抛出异常
 ```
 try {
     void* rawMemory = operator new(sizeof(string)); // 调用<1>, 失败则抛出异常
@@ -70,10 +70,10 @@ if (rawMemory == NULL)        // 失败则返回NULL
 - new表达式中括号后的类型的sizeof运算的结果作为实参传递给operator new函数的size_t形参
 ` string *ps = new (std::nothrow) string; `
 
-##### placement new 
-<3>是一个特殊的operator new函数，被称为placement new。 
+##### placement new
+<3> 是一个特殊的operator new函数，被称为**placement new**
 它用于在raw内存（已经被分配但是尚未处理的内存）中构造一个对象。
-调用placement new通常通过如下格式：
+调用**placement new**通常通过如下格式：
     `new (place_address) type-specifier`
 placement new函数通常定义很简单，经典的定义就是返回一个地址:
     `void* operator new(std::size_t, void* location) { return location; }`
@@ -92,8 +92,8 @@ void foo() {
     T * pt = buildTInBuffer(pb);      // 调用placement new函数
 }
 ```
-   
-##### placement delete
+
+##### **placement delete**
 与placement new表达式相匹配的delete表达式
 一般性而言，placement new 指带任意额外的参数的operator new，placement delete则直接派生自它，即完全匹配这些额外的参数。
 ```
@@ -194,28 +194,28 @@ template <typename T>
 class NewHandlerSupport
 {
 public:
-          static std::new_handler set_new_handler(std::new_handler p);
-          static void* operator new(std::size_t size) throw();
+    static std::new_handler set_new_handler(std::new_handler p);
+    static void* operator new(std::size_t size) throw();
 
-     private:
-          static std::new_handler current_handler_;
-     };
-     std::new_handler NewHandlerSupport::current_handler_ = NULL;
+private:
+    static std::new_handler current_handler_;
+};
+std::new_handler NewHandlerSupport::current_handler_ = NULL;
 
-     template <typename T>
-     std::new_handler NewHandlerSupport::set_new_handler(std::new_handler p)
-     {
-          std::new_handler old_handler = current_handler_;
-          current_handler_ = p;
-          return old_handler;
-     }
+template <typename T>
+std::new_handler NewHandlerSupport::set_new_handler(std::new_handler p)
+{
+    std::new_handler old_handler = current_handler_;
+    current_handler_ = p;
+    return old_handler;
+}
 
-     template <typename T>
-     void* NewHandlerSupport::operator new(std::size_t size) throw()
-     {
-          NewHandlerHolder nh(std::set_new_handler(current_handler_));
-          return ::operator new(size);
-     }
+template <typename T>
+void* NewHandlerSupport::operator new(std::size_t size) throw()
+{
+    NewHandlerHolder nh(std::set_new_handler(current_handler_));
+    return ::operator new(size);
+}
 ```
 
 - C++标准中对operator new 和 operator delete的规定:
@@ -224,173 +224,199 @@ public:
  + 只有当new_handler为NULL时，operator new才会抛出异常或者返回NULL。
  + 使用operator delete去删除一个NULL指针是安全的。
 ```
-    if(p != NULL)  // 没必要
-        delete p;
+if(p != NULL)  // 没必要
+    delete p;
 ```
 
 #### 内存释放
- * delete operator(delete操作符)  C++03 12.5 free store
-    和new operator（new操作符）对应，同new操作符一样，它总是完成如下两件事情，而且我们不能以任何方式去改变其行为。
-        1）调用析构函数析构对象；
-        2）销毁new操作符分配的内存
-     [Example 4:
-      ps->~string();          // call the object's destructor
-      operator delete(ps);  // deallocate the memory the object occupied
-     END of Example 4]
+##### delete operator(delete操作符)
+- 和new operator（new操作符）对应，同new操作符一样，它总是完成如下两件事情，而且我们不能以任何方式去改变其行为。
+ 1. 调用析构函数析构对象；
+ 2. 销毁new操作符分配的内存
+```
+ps->~string();          // call the object's destructor
+operator delete(ps);  // deallocate the memory the object occupied
+```
 
-     在<new>头文件中，标准C++中规定的operator delete的三种重载形式，对应与operator new的三种重载形式:
-     void operator delete(void* ptr) throw();     // void * operator new( std::size_t size ) throw( std::bad_alloc );
-     void operator delete(void* ptr, const std::nothrow_t&) throw();   // void * operator new( std::size_t size, const std::nothrow_t & ) throw();
-     void operator delete (void* ptr, void*) throw();    // void * operator new( std::size_t size, void * ptr )
-
-* 如果被删除的对象的基类中遗漏了virtual destructor，那么operator delete将无法正确运行。 Undefined behavior
+- 在<new>头文件中，标准C++中规定的operator delete的三种重载形式，对应与operator new的三种重载形式:
+```
+ void operator delete(void* ptr) throw();
+        // void * operator new( std::size_t size ) throw( std::bad_alloc );
+ void operator delete(void* ptr, const std::nothrow_t&) throw(); 
+        // void * operator new( std::size_t size, const std::nothrow_t & ) throw();
+ void operator delete (void* ptr, void*) throw();
+       // void * operator new( std::size_t size, void * ptr )
+```
+- 如果被删除的对象的基类中遗漏了virtual destructor，那么operator delete将无法正确运行 (Undefined behavior)
 
 ####创建数组对象
-    在<new>头文件中，标准C++中规定的operator new[]的三种重载形式:
-      void* operator new[](std::size_t size) throw(std::bad_alloc);
-      void* operator new[](std::size_t size, const std::nothrow_t&) throw();
-      void* operator new[](std::size_t size, void* ptr) throw();
+- 在<new>头文件中，标准C++中规定的operator new[]的三种重载形式:
+```
+void* operator new[](std::size_t size) throw(std::bad_alloc);
+void* operator new[](std::size_t size, const std::nothrow_t&) throw();
+void* operator new[](std::size_t size, void* ptr) throw();
+```
 
-    在<new>头文件中，标准C++中规定的operator delete[]的三种重载形式，同样对应与operator new[]的三种重载形式:
-      void operator delete[](void* ptr) throw();
-      void operator delete[](void* ptr, const std::nothrow_t&) throw();
-      void operator delete[](void* ptr, void*) throw();
+在<new>头文件中，标准C++中规定的operator delete[]的三种重载形式，同样对应与operator new[]的三种重载形式:
+```
+void operator delete[](void* ptr) throw();
+void operator delete[](void* ptr, const std::nothrow_t&) throw();
+void operator delete[](void* ptr, void*) throw();
+```
 
-* 我们永远都不要以多态的方式来处理数组
-   C++规定：传递给函数operator delete[]的指针的静态类型和动态类型必须是相同的。通过base class指针删除一个由derived class objects构成的数组，其结果未定义。
-     [Example:
-          struct B
-          {
-              virtual ~B() {}
-              void operator delete[]( void* p, size_t n) { ::operator delete(p); }
-          };
+- 我们永远都不要以多态的方式来处理数组
+C++规定：传递给函数operator delete[]的指针的静态类型和动态类型必须是相同的。
+通过base class指针删除一个由derived class objects构成的数组，其结果未定义。
+```
+struct B
+{
+    virtual ~B() {}
+    void operator delete[]( void* p, size_t n) { ::operator delete(p); }
+};
 
-          struct D : B
-          {
-              void operator delete[]( void* p, size_t n) { ::operator delete(p); }
-          };
+struct D : B
+{
+    void operator delete[]( void* p, size_t n) { ::operator delete(p); }
+};
 
-          int main()
-          {
-              B* pb = new D[100];
-              delete [] pb;   // Undefined behavior
+int main()
+{
+    B* pb = new D[100];
+    delete [] pb;   // Undefined behavior
 
-              D* pd = new D[100];
-              delete [] pd;   // ok, call D::operator delete[]
+    D* pd = new D[100];
+    delete [] pd;   // ok, call D::operator delete[]
 
-              return 0;
-          }
-     END of Example]
+    return 0;
+}
+```
 
-* new operator[]运算符会针对数组中的每个类对象调用其default constructor，对于内建型别则无法进行初始化
-     [Example:
-        int* p = new int[1000];           // 不会初始化
-        string * ps = new string[10];   // 针对每个数组元素调用string default constructor
-      END of Example]  
+- new operator[]运算符会针对数组中的每个类对象调用其default constructor，对于内建型别则无法进行初始化
+```
+int* p = new int[1000];         // 不会初始化
+string * ps = new string[10];   // 针对每个数组元素调用string default constructor
+```
 
-* 多维数组的动态分配和释放
-      int (*p)[1024] = new int[4][1024];  // 在C和C++中，多维数组实质上是数组的数组
+- 多维数组的动态分配和释放
+```
+int (*p)[1024] = new int[4][1024];  // 在C和C++中，多维数组实质上是数组的数组
+```
 
-* 对于动态分配的数组，只有第一维可以用运行时计算的表达式来指定，其它维数必须是编译时刻就确定的常量值
-      extern int getDim();
-      int (*p)[1024] = new int[getDim()][1024]; // ok
-      int **p = new int[4][getDim()];  // error
+- 对于动态分配的数组，只有第一维可以用运行时计算的表达式来指定，其它维数必须是编译时刻就确定的常量值
+```
+extern int getDim();
+int (*p)[1024] = new int[getDim()][1024]; // ok
+int **p = new int[4][getDim()];  // error
+```
 
-【常量对象的动态分配和释放】
-    const int* p = new const int(1024);
+#### 常量对象的动态分配和释放
+```
+const int* p = new const int(1024);
+delete p;
+```
+- 常量对象必须初始化，因此我们无法用new动态创建内建型别的const数组，只能动态创建类对象的const数组（缺省构造函数）
+- 用new表达式返回的值作为初始值的指针必须是一个指向const类型的指针
+```
+const int* p = new const int[100];  // error
+const int* p = new int[100]; // ok
+const A* pa = new const A[10]; // ok, A的default constructor被隐式调用做为初始化值
+
+struct B
+{
+private:
+    B() {};
+};
+int main()
+{
+    const B* p = new const B[10];   // error, B的default ctor为private
     delete p;
+    return 0;
+}
+```
 
-    * 常量对象必须初始化，因此我们无法用new动态创建内建型别的const数组，只能动态创建类对象的const数组（缺省构造函数）
-    * 用new表达式返回的值作为初始值的指针必须是一个指向const类型的指针
+#### 注意事项
+- 我们通常应该显式的将函数operator new和operator delete声明为静态函数，它们永远都不能是非静态函数。
+即使没有被显式的使用static来进行声明，它们始终还是静态函数。
+```
+class T {
+public:
+    static void* operator new(std::size_t) throw( std::bad_alloc );
+    static void operator delete(void*) throw();
+};
+```
 
-     const int* p = new const int[100];  // error
-     const int* p = new int[100]; // ok
-     const A* pa = new const A[10]; // ok, A的default constructor被隐式调用做为初始化值
+- 注意成员operator new和operator delete的作用域
+动态分配对象所在的作用域并不重要，其类型决定了调用的函数。
+```
+int* pi = new int;  // ::operator new
+T* pt = new T;     // T::operator new
+```
 
-     struct B
-     {
-     private:
-         B() {};
-     };
-     int main()
-     {
-         const B* p = new const B[10];   // error, B的default ctor为private
-         delete p;
-         return 0;
-     }
+- operator delete 和 operator delete[]的重载形式
+> C++03 3.7.4.2 
+> Each deallocation function shall return void and its first parameter shall be void*. A deallocation function
+  can have more than one parameter. If a class T has a member deallocation function named operator delete
+  with exactly one parameter, then that function is a usual (non-placement) deallocation function. If class T
+  does not declare such an operator delete but does declare a member deallocation function named operator
+  delete with exactly two parameters, the second of which has type std::size_t (18.2), then this function
+  is a usual deallocation function. Similarly, if a class T has a member deallocation function named operator
+  delete[] with exactly one parameter, then that function is a usual (non-placement) deallocation function.
+  If class T does not declare such an operator delete[] but does declare a member deallocation function
+  named operator delete[] with exactly two parameters, the second of which has type std::size_t, then
+  this function is a usual deallocation function. 
+```
+  struct B
+  {
+      virtual ~B() {}
+      void operator delete[](void* p) { ::operator delete[](p); }   // ok, usual
+      void operator delete[](void* p, size_t) { ::operator delete[](p); }  // ok
+  };
+  struct D : B
+  {
+      void operator delete[](void* p) { ::operator delete[](p); }   // ok, usual
+      void operator delete[](void* p, size_t) { ::operator delete[](p); }  // ok
+  };
+```
 
-【注意事项】
- * 我们通常应该显式的将函数operator new和operator delete声明为静态函数，它们永远都不能是非静态函数。
-    即使没有被显式的使用static来进行声明，它们始终还是静态函数。
-    [Example:
-    class T {
-        public:
-            static void* operator new(std::size_t) throw( std::bad_alloc );
-            static void operator delete(void*) throw();
-            .........
-    };
-    END of Example]
+- 如果在类中定义了operator new(或者operator new[])和operator delete(或者operator delete[])中的任意一个函数，那么一定要同时定义另外一个函数。
+ + 即总是成对提供operator new和operator delete函数。
+ + operator new和 operator delete必须一并写出，使它们能够共享相同的假设。    Effective C++ 2e: Item 10
+ + 当我们定义了类专属的operator new函数进行某种特殊的分配操作，那么编译器可能会需要operator delete的重载，即使实际上从来也不会调用它。C++ Coding Standards: Item 45
 
-* 注意成员operator new和operator delete的作用域
-    动态分配对象所在的作用域并不重要，其类型决定了调用的函数。
-     int* pi = new int;  // ::operator new
-     T* pt = new T;     // T::operator new
+- 注意区分 指针的生命期 和 指针指向对象的生命期 之间的区别:
+```
+int* p = new int(1000);  // p生命期和它是 自动对象，局部静态对象 还是 全局对象 有关；
+delete p;                // 动态int对象的生命期终止，但是p依然存在
+```
 
-* operator delete 和 operator delete[]的重载形式
-   C++03 3.7.4.2 
-     Each deallocation function shall return void and its first parameter shall be void*. A deallocation function
-     can have more than one parameter. If a class T has a member deallocation function named operator delete
-     with exactly one parameter, then that function is a usual (non-placement) deallocation function. If class T
-     does not declare such an operator delete but does declare a member deallocation function named operator
-     delete with exactly two parameters, the second of which has type std::size_t (18.2), then this function
-     is a usual deallocation function. Similarly, if a class T has a member deallocation function named operator
-     delete[] with exactly one parameter, then that function is a usual (non-placement) deallocation function.
-     If class T does not declare such an operator delete[] but does declare a member deallocation function
-     named operator delete[] with exactly two parameters, the second of which has type std::size_t, then
-     this function is a usual deallocation function. 
-     struct B
-     {
-          virtual ~B() {}
-          void operator delete[](void* p) { ::operator delete[](p); }   // ok, usual
-          void operator delete[](void* p, size_t) { ::operator delete[](p); }  // ok
-     };
-     struct D : B
-     {
-         void operator delete[](void* p) { ::operator delete[](p); }   // ok, usual
-         void operator delete[](void* p, size_t) { ::operator delete[](p); }  // ok
-     };
-
-* 如果在类中定义了operator new(或者operator new[])和operator delete(或者operator delete[])中的任意一个函数，那么一定要同时定义另外一个函数。
-   即总是成对提供operator new和operator delete函数。
-
-    operator new和 operator delete必须一并写出，使它们能够共享相同的假设。    Effective C++ 2e: Item 10
-    当我们定义了类专属的operator new函数进行某种特殊的分配操作，那么编译器可能会需要operator delete的重载，即使实际上从来也不会调用它。C++ Coding Standards: Item 45
-
-* 注意区分 指针的生命期 和 指针指向对象的生命期 之间的区别:
-     int* p = new int(1000);  // p生命期和它是 自动对象，局部静态对象 还是 全局对象 有关；
-     delete p;                       // 动态int对象的生命期终止，但是p依然存在
-
-***********************************************************************************
-[QUIZ 1]
+#### QUIZ 1
+```
 void *p1 = new char[10*sizeof string];
 void *p2 = operator new(10*sizeof string);
 void *p3 = operator new[](10*sizeof string);
-（1）以上三条语句有什么区别？    new operator[], operator new() 和 operator new[]
+```
+（1）以上三条语句有什么区别？    `new operator[], operator new() 和 operator new[]`
 （2）
+```
 string* ptring = static_cast<string*>(p1);
 new(p1)string("Hello, world!");        // placement new()
 p1->string::string("Hello,world!")     // error: ctor不可以用.或者->来调用，需要调用的时候要靠placement new operator;
                                                                  dtor只能用.或者->来调用，如果不能用delete operator的话
+```
 以上两条语句有什么区别？
 （3）
+```
 char* pc = static_cast<char*>(p1);
 delete p1;                                // error
 delete []p1;                              // ok
+```
 以上两条语句的效果有区别么？并请写出，p2、p3的内存释放语句
+```
 operator delete(p2);
 operator delete[](p3);
+```
 
-[QUIZ 2]
+#### QUIZ 2
 写一个类bar，要求bar的对象只能从堆上分配，包括对象数组。
 
 首先，这个题考查了对ctor和dtor的理解：一个对象分配在栈上的途径是直接构造或者拷贝构造在栈上，退出函数的时候还需要调用dtor来析构对象，也就是说，构造和析构两个语义缺一不可！
