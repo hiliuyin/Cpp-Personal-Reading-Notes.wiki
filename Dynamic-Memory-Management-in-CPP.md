@@ -350,17 +350,6 @@ T* pt = new T;     // T::operator new
 ```
 
 - operator delete 和 operator delete[]的重载形式
-> C++03 3.7.4.2 
-> Each deallocation function shall return void and its first parameter shall be void*. A deallocation function
-  can have more than one parameter. If a class T has a member deallocation function named operator delete
-  with exactly one parameter, then that function is a usual (non-placement) deallocation function. If class T
-  does not declare such an operator delete but does declare a member deallocation function named operator
-  delete with exactly two parameters, the second of which has type std::size_t (18.2), then this function
-  is a usual deallocation function. Similarly, if a class T has a member deallocation function named operator
-  delete[] with exactly one parameter, then that function is a usual (non-placement) deallocation function.
-  If class T does not declare such an operator delete[] but does declare a member deallocation function
-  named operator delete[] with exactly two parameters, the second of which has type std::size_t, then
-  this function is a usual deallocation function. 
 ```
   struct B
   {
@@ -377,13 +366,13 @@ T* pt = new T;     // T::operator new
 
 - 如果在类中定义了operator new(或者operator new[])和operator delete(或者operator delete[])中的任意一个函数，那么一定要同时定义另外一个函数。
  + 即总是成对提供operator new和operator delete函数。
- + operator new和 operator delete必须一并写出，使它们能够共享相同的假设。    Effective C++ 2e: Item 10
- + 当我们定义了类专属的operator new函数进行某种特殊的分配操作，那么编译器可能会需要operator delete的重载，即使实际上从来也不会调用它。C++ Coding Standards: Item 45
+ + operator new和 operator delete必须一并写出，使它们能够共享相同的假设。
+ + 当我们定义了类专属的operator new函数进行某种特殊的分配操作，那么编译器可能会需要operator delete的重载，即使实际上从来也不会调用它。
 
 - 注意区分 指针的生命期 和 指针指向对象的生命期 之间的区别:
 ```
 int* p = new int(1000); // p生命期和它是 自动对象，局部静态对象 还是 全局对象 有关；
-delete p;               // 动态int对象的生命期终止，但是p依然存在
+delete p; // 动态int对象的生命期终止，但是p依然存在
 ```
 
 #### QUIZ 1
@@ -392,8 +381,9 @@ void *p1 = new char[10*sizeof string];
 void *p2 = operator new(10*sizeof string);
 void *p3 = operator new[](10*sizeof string);
 ```
-（1）以上三条语句有什么区别？    `new operator[], operator new() 和 operator new[]`
-（2）
+以上三条语句有什么区别？
+`new operator[], operator new() 和 operator new[]`
+
 ```
 string* ptring = static_cast<string*>(p1);
 new (p1) string("Hello, world!");  // placement new()
@@ -401,7 +391,7 @@ p1->string::string("Hello,world!") // error: ctor不可以用.或者->来调用�
                                              dtor只能用.或者->来调用，如果不能用delete operator的话
 ```
 以上两条语句有什么区别？
-（3）
+
 ```
 char* pc = static_cast<char*>(p1);
 delete p1;                                // error
