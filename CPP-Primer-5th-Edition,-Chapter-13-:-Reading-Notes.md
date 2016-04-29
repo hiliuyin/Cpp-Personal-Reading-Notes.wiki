@@ -299,115 +299,62 @@ int i = 42;
 int &r = i; // l-value reference
 int &&rr = i; // error
 int &&rr = 42; // ok, 绑定到literal 
-
 int &&rr2 = i*42; // ok, 绑定到右值
-
 const int &r2 = 42; // ok, const的左值引用
-
- 
-
-左值持久，右值短暂
-
- 
-
-变量是左值，因此不能将一个右值引用绑定到一个变量上，即使这个变量是右值引用类型也不行
-
+```
+- 左值持久，右值短暂
+- 变量是左值，因此不能将一个右值引用绑定到一个变量上，即使这个变量是右值引用类型也不行
+```
 int &&rr1 = 42;
-
 int &&rr2 = rr1; // error
-
- 
-
-可以显式地将一个左值转换为对应的右值引用类型
-
-可以通过std::move()函数获得绑定到左值上的右值引用
-
+``` 
+- 可以显式地将一个左值转换为对应的右值引用类型
+- 可以通过std::move()函数获得绑定到左值上的右值引用
+```
 #include <utility>
-
 int &&rr3 = std::move(rr1); // ok
+```
+- 调用std::move()意味着承诺：我们可以销毁一个移后源对象，也可以赋予它新值，但不是使用一个移后源对象的值
 
-调用std::move()意味着承诺：我们可以销毁一个移后源对象，也可以赋予它新值，但不是使用一个移后源对象的值
-
- 
-
-移动构造函数（move constructor）和移动赋值运算符（move-assignment operator）
-
-移动构造函数
-
-移动构造函数的第一个参数是该类类型的一个右值引用，其它任何额外的参数都有默认实参
-
-除了完成资源移动，移动构造函数还必须确保移后源对象处于一个状态，即销毁它是无害的
-
-一旦资源完成移动，源对象必须不在指向被移动的资源，这些资源的所有权已经归属新创建的对象
-
+###### 移动构造函数（move constructor）
+- 移动构造函数的第一个参数是该类类型的一个右值引用，其它任何额外的参数都有默认实参
+- 除了完成资源移动，移动构造函数还必须确保移后源对象处于一个状态，即销毁它是无害的
+- 一旦资源完成移动，源对象必须不在指向被移动的资源，这些资源的所有权已经归属新创建的对象
+```
 StrVec::StrVec(StrVec &&s) noexcept : // 移动操作不应抛出异常
-
-elements(s.elements), first_free(s.first_free), cap(s.cap)
-
+    elements(s.elements), first_free(s.first_free), cap(s.cap)
 {
-
-// 另s进入这样的状态，即对它析构是安全的
-
-s.elements = s.first_free = s.cap = nullptr;
-
+    // 另s进入这样的状态，即对它析构是安全的
+    s.elements = s.first_free = s.cap = nullptr;
 }
+```
 
+- 不抛出异常的移动构造函数和移动赋值运算符必须标记为noexcept
+- 虽然移动操作通常不抛出异常，但是抛出异常也是允许的，同时，标准库容器对异常发生时其自身的行为提供保障
+  例如，vector保证，如果我们调用push_back()时发生异常，vector自身不会发生改变，
+  因此除非vector知道元素类型的移动构造函数不会抛出异常，否则在重新分配内存的过程中，它就必须使用拷贝构造函数而不是移动构造函数
  
-
-不抛出异常的移动构造函数和移动赋值运算符必须标记为noexcept
-
-虽然移动操作通常不抛出异常，但是抛出异常也是允许的，同时，标准库容器对异常发生时其自身的行为提供保障
-
-例如，vector保证，如果我们调用push_back()时发生异常，vector自身不会发生改变，
-
-因此除非vector知道元素类型的移动构造函数不会抛出异常，否则在重新分配内存的过程中，它就必须使用拷贝构造函数而不是移动构造函数
-
- 
-
-移动赋值运算符
-
+##### 移动赋值运算符（move-assignment operator）
+```
 StrVec& StrVec::operator=(StrVec &&rhs) noexcept
-
 {
-
-// 直接检测自赋值，此右值rhs可能是move调用返回的结果
-
-if (this != &rhs)
-
-{
-
-free();
-
-elements = rhs.elements;
-
-first_free = rhs.first_free;
-
-cap = rhs.cap;
-
- 
-
-rhs.elements = rhs.first_free = rhs.cap = nullptr;
-
+    // 直接检测自赋值，此右值rhs可能是move调用返回的结果
+    if (this != &rhs)
+    {
+        free();
+        elements = rhs.elements;
+        first_free = rhs.first_free;
+        cap = rhs.cap;
+        rhs.elements = rhs.first_free = rhs.cap = nullptr;
+    }
+    return *this;
 }
+```
+- 移后源对象必须可析构
+  在移动操作之后，移后源对象必须保持有效的，可析构的状态，但是用户不能对其值进行任何假设
 
- 
-
-return *this;
-
-}
-
- 
-
-移后源对象必须可析构
-
-在移动操作之后，移后源对象必须保持有效的，可析构的状态，但是用户不能对其值进行任何假设
-
- 
-
-合成的移动操作
-
-只有当一个类没有定义任何自己版本的拷贝控制成员，且它的所有数据成员都能移动构造或移动赋值时，
-
+###### 合成的移动操作
+- 只有当一个类没有定义任何自己版本的拷贝控制成员，且它的所有数据成员都能移动构造或移动赋值时，
 编译器才会为它合成移动构造函数或移动赋值运算符
 
 struct X {
@@ -442,9 +389,6 @@ hasX hx, hx2 = std::move(hx); // 使用合成的移动构造函数
 
 且编译器不能移动所有成员，则编译器会将移动操作定义为删除的函数 TODO
 
- 
-
- 
 
 移动右值，拷贝左值
 
