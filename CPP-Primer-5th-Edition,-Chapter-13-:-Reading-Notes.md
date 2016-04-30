@@ -356,118 +356,64 @@ StrVec& StrVec::operator=(StrVec &&rhs) noexcept
 ###### 合成的移动操作
 - 只有当一个类没有定义任何自己版本的拷贝控制成员，且它的所有数据成员都能移动构造或移动赋值时，
 编译器才会为它合成移动构造函数或移动赋值运算符
-
+```
 struct X {
-
-int i; // 内置类型可以移动
-
-std::string s; // string定义了自己的移动操作
-
+    int i; // 内置类型可以移动
+    std::string s; // string定义了自己的移动操作
 };
-
- 
-
 struct hasX {
-
-X mem; // X有合成的移动操作
-
+    X mem; // X有合成的移动操作
 };
-
- 
-
 X x, x2 = std::move(x); // 使用合成的移动构造函数
-
 hasX hx, hx2 = std::move(hx); // 使用合成的移动构造函数
+```
 
- 
-
-定义了一个移动构造函数或移动赋值运算符的类也必须定义自己的拷贝操作，否则，这些成员默认地被定义为删除的
-
- 
-
+- 定义了一个移动构造函数或移动赋值运算符的类也必须定义自己的拷贝操作，否则，这些成员默认地被定义为删除的
 与拷贝操作不同，移动操作永远不会隐式地定义为删除的函数，但是如果我们显式地要求编译器生成=default的移动操作
-
 且编译器不能移动所有成员，则编译器会将移动操作定义为删除的函数 TODO
 
 
-移动右值，拷贝左值
-
-如果一个类既有移动构造函数，也有拷贝构造函数，编译器使用普通的函数匹配规则来去定使用哪个构造函数
-
+###### 移动右值，拷贝左值
+- 如果一个类既有移动构造函数，也有拷贝构造函数，编译器使用普通的函数匹配规则来去定使用哪个构造函数
+```
 StrVec v1, v2;
-
 v1 = v2; // v2是左值，使用拷贝赋值
-
 StrVec getVec(istream &);
-
 v2 = getVec(cin); // getVec返回的是右值，StrVec&&是精确匹配，使用移动赋值
-
+```
  
-
-如果没有移动构造函数，右值也被拷贝
-
+- 如果没有移动构造函数，右值也被拷贝
 如果一个类有一个可用的拷贝构造函数而没有移动构造函数，则其对象是通过拷贝构造函数来移动的
-
 拷贝赋值运算符和移动赋值运算符的情况类似
-
 用拷贝构造函数代替移动构造函数几乎肯定是安全的（赋值运算符的情况类似）
-
+```
 class Foo {
-
 public:
-
-Foo() = default;
-
-Foo(const Foo&);
-
-...
-
+    Foo() = default;
+    Foo(const Foo&);
 };
-
 Foo x;
-
 Foo y(x); // 拷贝构造函数，x是左值
-
 Foo z(std::move(x)); // 拷贝构造函数，因为没有定义移动构造函数
-
+```
  
-
-拷贝并交换赋值运算符和移动操作
-
+- 拷贝并交换赋值运算符和移动操作
+```
 class HasPtr {
-
 public:
-
-HasPtr(HasPtr &&p) noexcept :
-
-ps(p.ps), i(p.i)
-
-{
-
-p.ps = nullptr;
-
-}
-
- 
-
-HasPtr& operator=(HasPtr rhs)
-
-{
-
-swap(*this, rhs);
-
-return *this;
-
-}
-
+    HasPtr(HasPtr &&p) noexcept :
+    ps(p.ps), i(p.i)
+    {
+        p.ps = nullptr;
+    }
+    HasPtr& operator=(HasPtr rhs)
+    {
+        swap(*this, rhs);
+        return *this;
+    }
 };
-
- 
-
 hp = hp2; // hp2是一个左值，rhs由拷贝构造函数初始化
-
 hp = std::move(hp2); // rhs由移动构造函数初始化
-
- 
+```
 
   
