@@ -371,9 +371,45 @@ hasX hx, hx2 = std::move(hx); // 使用合成的移动构造函数
 ```
 
 - 定义了一个移动构造函数或移动赋值运算符的类也必须定义自己的拷贝操作，否则，这些成员默认地被定义为删除的
-与拷贝操作不同，移动操作永远不会隐式地定义为删除的函数，但是如果我们显式地要求编译器生成=default的移动操作
-且编译器不能移动所有成员，则编译器会将移动操作定义为删除的函数 TODO
+```
+class Moveable
+{
+public:
+    Moveable() = default;
+    Moveable(Moveable&&) = default;
+};
+Moveable m1;
+Moveable m2(m1); // error, 未定义copy ctr, 编译器隐式定义copy ctr为删除
+Moveable m3;
+m3 = m2; // error, 未定义copy assignment operator
+```
 
+- 与拷贝操作不同，移动操作永远不会隐式地定义为删除的函数，
+但是如果我们显式地要求编译器生成`=default`的移动操作, 且编译器不能移动所有成员，
+则编译器会将移动操作定义为删除的函数
+```
+class HugeMem
+{
+public:
+    HugeMem(int size) : sz(size > 0 ? size : 1), c(new int[sz]) {}
+    ~HugeMem() { delete[] c; } 
+    HugeMem(HugeMem&& hm) = delete;
+private:
+    int sz;
+    int* c;
+};
+class Moveable
+{
+public:
+    Moveable() : h(1024) {}
+    ~Moveable() = default;    
+    Moveable(Moveable&& m) = default; // 虽然被定义为default, 但是成员h的move ctr被定义为delete
+private:
+    HugeMem h;
+};
+Moveable m1;
+Moveable m2(std::move(m1)); // error, move ctr is delete
+```
 
 ###### 移动右值，拷贝左值
 - 如果一个类既有移动构造函数，也有拷贝构造函数，编译器使用普通的函数匹配规则来去定使用哪个构造函数
@@ -381,12 +417,11 @@ hasX hx, hx2 = std::move(hx); // 使用合成的移动构造函数
 StrVec v1, v2;
 v1 = v2; // v2是左值，使用拷贝赋值
 StrVec getVec(istream &);
-v2 = getVec(cin); // getVec返回的是右值，StrVec&&是精确匹配，使用移动赋值
+v2 = getVec(cin); // getVec返回的是右值，StrVec&&是精确匹配，使用移动赋值(如果调用拷贝赋值运算符需要进行一次到const的转换)
 ```
  
 - 如果没有移动构造函数，右值也被拷贝
-如果一个类有一个可用的拷贝构造函数而没有移动构造函数，则其对象是通过拷贝构造函数来移动的
-拷贝赋值运算符和移动赋值运算符的情况类似
+如果一个类有一个可用的拷贝构造函数而没有移动构造函数，则其对象是通过拷贝构造函数来移动的（拷贝赋值运算符和移动赋值运算符的情况类似）
 用拷贝构造函数代替移动构造函数几乎肯定是安全的（赋值运算符的情况类似）
 ```
 class Foo {
@@ -403,8 +438,7 @@ Foo z(std::move(x)); // 拷贝构造函数，因为没有定义移动构造函�
 ```
 class HasPtr {
 public:
-    HasPtr(HasPtr &&p) noexcept :
-    ps(p.ps), i(p.i)
+    HasPtr(HasPtr &&p) noexcept : ps(p.ps), i(p.i)
     {
         p.ps = nullptr;
     }
@@ -417,5 +451,15 @@ public:
 hp = hp2; // hp2是一个左值，rhs由拷贝构造函数初始化
 hp = std::move(hp2); // rhs由移动构造函数初始化
 ```
+
+###### 更新的"三/五法则"
+所有的五个拷贝控制成员应该看错一个整体：
+一般而言，如果一个类定义了任何一个拷贝操作，它就应该定义所有五个操作。
+某些类必须定义拷贝构造函数，拷贝赋值运算符 和 析构函数 才能正确工作。
+这些类通常拥有一个资源，而拷贝成员必须拷贝此资源。
+一般来说，拷贝一个资源会导致一些额外开销。
+在这种拷贝并非必须的情况下，定义了 移动构造函数 和 移动赋值运算符 的类就可以避免此问题。
+
+
 
   
