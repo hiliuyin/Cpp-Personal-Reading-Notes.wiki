@@ -459,3 +459,61 @@ hp = std::move(hp2); // rhs由移动构造函数初始化
 这些类通常拥有一个资源，而拷贝成员必须拷贝此资源。
 一般来说，拷贝一个资源会导致一些额外开销。
 在这种拷贝并非必须的情况下，定义了 移动构造函数 和 移动赋值运算符 的类就可以避免此问题。
+
+###### 实现String
+```
+class String
+{
+public:
+    String() : data_(new char[1]) // default ctr
+    {
+        data_[0] = '\0';
+    }
+    
+    ~String()
+    {
+        delete[] data_;
+    }
+    
+    const char* c_str() const
+    {
+        return data_;
+    }
+    
+    size_t size() const
+    {
+        return strlen(data_);
+    }
+    
+    String(const String& s) : data_(new char[strlen(s.data_)+1]) // copy ctr
+    {
+        strcpy(data_, s.data_);
+    }
+    
+    String& operator=(String rhs) // pass-by-value
+    {
+        swap(rhs); // copy-and-swap idiom
+        return *this;
+    }
+    
+    String(String&& s) : data_(s.data_) // move ctr
+    {
+        s.data_ = nullptr;
+    }
+    
+    String& operator=(String&& rhs) // move assignment operator
+    {
+        swap(rhs);
+        return *this;
+    }
+    
+private:
+    void swap(String& rhs)
+    {
+        using std::swap;
+        swap(data_, rhs.data_);
+    }
+    
+    char* data_;
+};
+```
