@@ -319,9 +319,9 @@ private:
 
 class Derived : private Base {
 public:
-    using Base::size; // ok, size()在Derived是public的
+    using Base::size; // ok, size()在Base是public的
 protected:
-    using Base::n; // ok, n在Derived是protected的
+    using Base::n; // ok, n在Base是protected的
     using Base::x; // error, x在Base中是private的
 };
 Derived d;
