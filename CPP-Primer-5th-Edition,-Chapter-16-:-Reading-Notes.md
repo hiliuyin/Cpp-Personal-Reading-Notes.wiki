@@ -148,8 +148,8 @@ class NoDefault
 template vector<NoDefault> v; // error
 ```
 
-###### 模板实参推演（Template Argument Deduction）
-- 从函数调用的实参确定模板实参的类型和值的过程叫 模板实参推演。
+###### 模板实参推断（Template Argument Deduction）
+- 从函数调用的实参确定模板实参的类型和值的过程叫 模板实参推断。
 - 与函数模板不同之处是，编译器不能为类模板推断模板参数类型。
 - 多个类型形参的实参必须完全匹配
 ```
@@ -159,24 +159,22 @@ compare(si, 1024);
 // error, cannot instantiate compare(short, int), must be compare(short, short) or compare(int, int)
 ```
 
-- 一般而论，不会转换实参以匹配已有的实例化，相反，会产生新的实例。
-- 除了产生新的实例化之外，编译器只会执行两种转换： const转换 和 数组或函数到指针的转换
- + const转换:
-A function that takes a reference or pointer to a const can be called with a reference or pointer to non-const object, respectively, without generating a new instantiation.
-If the function takes a non-reference type, then const is ignored on either the parameter type or the argument.
-That is, the same instantiation will be used whether we pass a const or non-const object to a function defined to take a non-reference type.
- + 数组或函数到指针的转换:
-如果模板形参不是引用类型，则对数组或函数类型的实参执行到指针的转换
+- 如果一个函数形参的类型使用了模板类型参数，那么它采用特殊的初始化规则。只有很有限的几种类型转换会自动应用于这些实参。
+编译器通常不是对实参进行类型转换，而是生成一个新的模板实例。
+ + 顶层const无论在实参还是形参中，都会被忽略
+ + 其它类型转换，例如 算术转换，派生类向基类的转换 以及 用户定义的转换 都不能应用于函数模板
+ + const转换:可以将一个非const对象的引用(或指针)传递给一个const的引用(或指针)形参
+ + 数组或函数到指针的转换: 如果函数形参不是引用类型，则对数组或函数类型的实参执行到指针的转换
 ```
 template <typename T>
 void foo(const T&, const T&) {}
 
 string s;
-foo(s, s); // foo(const string&, const string&)
+foo(s, s); // foo(const string&, const string&)，const转换
 foo(10, 100); // foo(const int&, const int&)
 
 short si = 100;
-foo(si, si); // foo(const short&, const short&)
+foo(si, si); // foo(const short&, const short&)，const转换
 
 const int x = 1000;
 foo(x, x); // 同一个foo(const int&, const int&)实例
@@ -197,22 +195,54 @@ template <typename T> T fref(const T&, const T&);
 
 string s1;
 const string s2;
-fobj(s1, s2); // ok, calls fobj(string, string), const忽略
-fref(s1, s2); // ok, s1 -> const string
+fobj(s1, s2); // ok, calls fobj(string, string), 顶层const忽略
+fref(s1, s2); // ok, s1 -> const string，const转换
+
+int a[10], b[42];
+fobj(a, b); // ok，f(int*, int*), 数组向指针的转换
+fref(a, b); // error, 函数模板形参是引用
+```
+
+```
+template <class T> int compare(const T&, const T&);
+compare("hi", "world"); // error
+compare("bye", "dada"); // ok, const char[4] -> compare(const char[4]&, const char[4]&);
 ```
 
 - 函数模板的显式实参
 在某些情况下，不可能推断出模板实参的类型，例如：当函数的返回值类型必须与形参表中所有的类型都不同时。
 因此，在返回类型中使用类型形参，或者为了消除二义性，可以显式指定实参。
 ```
-template <typename T> int compare(const T&, const T&);
-
-void func(int(*)(const string&, const string&));
-void func(int(*)(const int&, const int&));
-
-func(compare<int>); // ok, explicitly specify which version of compare
+template <typename T1, typename T2, typename T3>
+T1 sum(T2, T3);
+auto val3 = sum<long long>(i, lng);
 ```
- 
+
+- 显式函数模板实参按照从左至右的顺序与对应的模板参数匹配
+```
+template <typename T1, typename T2, typename T3>
+T3 alternative_sum(T2, T1);
+auto val3 = alternative_sum<long long>(i, lng); // error
+auto val2 = alternative_sum<long long, int, long>(i, lng); // ok
+```
+
+- 函数指针和实参推断
+当用一个函数模板初始化一个函数指针或者为一个函数指针赋值时，编译器使用指针的类型来推断模板实参
+```
+template <typename T> int compare(const T&, const T&);
+int (*pf1)(const int&, const int&) = compare; // pf1指向实例 int compare(const int&, const int&);
+```
+
+- 有时候需要显式模板实参来指出究竟实例化哪个版本
+```
+template <typename T> int compare(const T&, const T&);
+void func(int(*)(const int&, const int&));
+void func(int(*)(const string&, const string&));
+
+func(compare); // error, 二异性，不知道实例化哪个版本
+func(compare<int>); // 实例化compare(const int&, const int&);
+```
+
 - 模板默认实参
 在C++11中，我们可以为函数和类模板提供默认实参
 ```
