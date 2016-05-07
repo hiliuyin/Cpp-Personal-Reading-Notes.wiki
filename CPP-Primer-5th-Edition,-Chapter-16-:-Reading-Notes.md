@@ -481,5 +481,22 @@ In case 2, when passing i, you are calling g with a lvalue, so T is resolved to 
 Remove the line with the vector and it will work fine in both cases.
 
  
+```
+using T1 = int&;
+using T2 = int&&;
+using T3 = const int&;
+using T4 = const int&&;
+int x = 100;
 
+T1 &t1 = x;
+T2 &t2 = x;
+
+T1 &&t3 = x;
+T2 &&t4 = std::move(x);
+    
+T3 &t5 = x;
+T3 &&t6 = x;
+    
+T4 &&t7 = std::move(x);
+```
   
